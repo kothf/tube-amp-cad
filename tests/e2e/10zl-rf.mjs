@@ -39,3 +39,26 @@ await cad.click("#btn-rf-run");
 await cad.waitForTimeout(300);
 check(/No RF ports/.test(await cad.textContent("#rf-pane")), "without RF ports the tab says to place them");
 await cad.evaluate(() => TubeCAD.toggleBom(false));
+// the antenna part: a generator's power into 50 Ω, EIRP and field; a ferrite rod whose first pin is on ground
+// receiving a station; a transmitter's power from the Transient run; the whole equivalent circuit in the SPICE export
+const antenna = async (params, more) => cad.evaluate(async ([params, more]) => {
+  const D = CadLib.LIB, C = (id, type, p, x, y, rot) => ({ id, type, label: id, x, y, rot: rot || 0, params: { ...JSON.parse(JSON.stringify(D[type].defaults || {})), ...p } });
+  const comps = [C("AE1", "antenna", params, 300, 100)].concat(more.map(m => C(...m)));
+  TubeCAD.openText(JSON.stringify({ app: "tube-amp-cad", version: 3, comps, wires: [] }), "antenna.json"); TubeCAD.state.sim.result = null;
+  const S = TubeCAD.state, pin = (id, p) => { const c = S.comps.find(k => k.id === id); return TubeCAD.compPins(c).find(q => q.id === p); };
+  window.__join = (a, ap, b, bp) => { const p = pin(a, ap), q = pin(b, bp); [[p.x, p.y, q.x, p.y], [q.x, p.y, q.x, q.y]].forEach(([x1, y1, x2, y2]) => { if (x1 !== x2 || y1 !== y2) S.wires.push({ id: "jw" + S.wires.length, x1, y1, x2, y2 }); }); };
+}, [params, more]);
+// the result of this circuit: not the one before it, still shown while the run is going
+const fresh = () => cad.waitForFunction(() => { const s = TubeCAD.state.sim; return !s.busy && s.result && s.result.tran && s.result.tran.fBase === 1e6; }, null, { timeout: 60000 });
+const readAnt = async () => cad.evaluate(() => { const S = TubeCAD.state; S.sel.comps.clear(); S.sel.comps.add("AE1"); TubeCAD.updateInspector(); return document.getElementById("inspector").textContent; });
+await antenna({ fs: 1e6 }, [["G1", "siggen", { freq: 1e6, amp: 10, rs: 0.001 }, 200, 160], ["GND1", "ground", {}, 200, 240]]);
+await cad.evaluate(() => { window.__join("G1", TubeCAD.compPins(TubeCAD.state.comps[1])[0].id, "AE1", "A"); window.__join("G1", TubeCAD.compPins(TubeCAD.state.comps[1])[1].id, "GND1", "G"); TubeCAD.commit(); TubeCAD.runSim(); });
+await fresh();
+const tx = await readAnt();
+check(/Power into the antenna\s*1W · 30\.0 dBm/.test(tx) && /VSWR at 1MHz\s*1\.00/.test(tx), `10 V peak at 1 MHz into the 50 Ω antenna: 1 W (${(tx.match(/Power into.*?dBm/) || ["none"])[0]})`);
+await antenna({ kind: "rod", f0: 1e6, fs: 1e6, rx: "on", e: 0.05, mod: "none" }, [["C1", "capacitor", { c: 72.37e-12 }, 300, 180], ["GND1", "ground", {}, 280, 220]]);
+await cad.evaluate(() => { window.__join("AE1", "1", "C1", "1"); window.__join("AE1", "2", "C1", "2"); window.__join("C1", "1", "GND1", "G"); TubeCAD.commit(); TubeCAD.runSim(); });
+await fresh();
+const rxText = await readAnt(), rxSp = await cad.evaluate(() => TubeCAD.spiceNetlist());
+check(/Open-circuit signal \(rms\)\s*217\.\d+µV/.test(rxText) && /Signal at the feed \(rms\)\s*3[0-3](\.\d+)?mV/.test(rxText), `a ferrite rod with its first end on ground: 217 µV times the Q of 150 at the feed (${(rxText.match(/Open-circuit.*?V.*?V/) || ["none"])[0]})`);
+check(/^RAE1 /m.test(rxSp) && /^LAE1_l /m.test(rxSp) && /^VAE1_emf /m.test(rxSp), "the SPICE export writes the antenna's whole equivalent circuit");

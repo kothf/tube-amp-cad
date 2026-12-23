@@ -60,7 +60,7 @@
     // voltage, a valve its anode and screen (the heater is the board's to add, once per envelope), the
     // rest what the engine's elements take in (pd of every element of the part; sources give, not take).
     // tj, ts: a self-heated transistor's junction and heatsink temperatures (the engine's own).
-    const NO_HEAT = new Set(["vdc", "rail", "vac", "mains", "siggen", "isrc", "battery", "logicsrc", "speaker", "capacitor"]);
+    const NO_HEAT = new Set(["vdc", "rail", "vac", "mains", "siggen", "isrc", "battery", "logicsrc", "speaker", "antenna", "capacitor"]);
     function heatSources() {
       const r = S.sim.result, out = {}; if (!r || !r.dc) return undefined;
       const sum = (devs, id) => { let p = 0, any = false; if (!devs) return null; for (const k in devs) { if (k !== id && !(k.startsWith(id) && k[id.length] === "#")) continue; const d = devs[k]; for (const part in d) { const v = d[part] && d[part].pd; if (Number.isFinite(v)) { p += v; any = true; } } } return any ? p : null; };

@@ -394,7 +394,7 @@
   const LIVE_KEY = "tubecad_live", LEGEND_KEY = "tubecad_legend";
 
   // What the CAD reads from the last result: node voltages, currents, power, tube data (cad-results.js)
-  const { acDigits, harmonics, netAC, netAvg, netDC, netWave, oneCycle, otDcCurrent, pinCurrent, pinCurrents, pinMap, pinNetOf, sigDevice, sigDiffers, sigPinCurrent, resistorPower, semiData, signalFreq, speakerPower, speakerWave, stats, tubeData, tubeLimits, waveOf, wireCurrents } = CadResults({ S, buildNetlist, compPins, decimate, fmtEng, key, topo, tubeByName, tubeKind });
+  const { acDigits, harmonics, netAC, netAvg, netDC, netWave, oneCycle, otDcCurrent, pinCurrent, pinCurrents, pinMap, pinNetOf, sigDevice, sigDiffers, sigPinCurrent, resistorPower, semiData, signalFreq, antennaPower, speakerPower, speakerWave, stats, tubeData, tubeLimits, waveOf, wireCurrents } = CadResults({ S, buildNetlist, compPins, decimate, fmtEng, key, topo, tubeByName, tubeKind });
 
   // the selection as text, to tell whether it changed
   const selSig = () => [...S.sel.comps].sort().join(",") + "|" + [...S.sel.wires].sort().join(",");
@@ -730,6 +730,9 @@
       } else if (c.type === "speaker" || c.type === "loadbox") {
         const sp = speakerPower(c);
         if (sp) out.push({ key: c.id + ":p", label: `${name} output`, unit: "W", v: sp.p });
+      } else if (c.type === "antenna" && c.params.rx !== "on") {
+        const a = antennaPower(c);
+        if (a && !a.tran) out.push({ key: c.id + ":p", label: `${name} output`, unit: "W", v: a.p });
       } else if (c.type === "scope") {
         const ch = scopeChannels(c);
         if (ch) ["ch1", "ch2"].forEach(k => { const st = stats(ch[k]); if (st) out.push({ key: c.id + ":" + k, label: `${name} ${k.toUpperCase()} AC`, unit: "Vrms", v: st.rmsAC }); });
@@ -2878,7 +2881,7 @@
       railDevice: () => { const n = netOf("1"), k = S.comps.find(q => q.type === "rail" && pinNetOf(q, "1") === n && S.sim.result.dc.devices[q.id]); return k ? S.sim.result.dc.devices[k.id] : null; },
       tubeData: () => tubeData(c), tubeLimits: () => tubeLimits(c), limitRows: () => limitRows(c),
       heaters: () => heaterBudgetNow(), ptxHt: () => ptxHtLoad(c),
-      seriesPart: () => seriesPart(c), resistorPower: () => resistorPower(c), speakerPower: () => speakerPower(c), otDcCurrent: () => otDcCurrent(c),
+      seriesPart: () => seriesPart(c), resistorPower: () => resistorPower(c), speakerPower: () => speakerPower(c), antennaPower: () => antennaPower(c), otDcCurrent: () => otDcCurrent(c),
       scopeChannels: () => scopeChannels(c), wave: pid => waveOf(c, pid), signalFreq, stats, part: () => partState(c), chip: () => chipState(c),
       // with the signal on (cad-results.js): averages over the cycle, or the DC values without a signal
       sig: {
@@ -2924,6 +2927,7 @@
     let out = 0, tubes = 0, res = 0, semi = 0, ics = 0, sup = 0, haveSup = false;
     S.comps.forEach(c => {
       if (c.type === "speaker" || c.type === "loadbox") { const sp = speakerPower(c); if (sp) out += sp.p; }
+      else if (c.type === "antenna") { const a = c.params.rx !== "on" && antennaPower(c); if (a && !a.tran && a.p > 0) out += a.p; }
       else if (c.type === "resistor") { const p = resistorPower(c); if (p) res += p; }
       else if (c.type === "tube") { const d = tubeData(c); if (d && d.dc && d.kind !== "rectifier") tubes += (d.metrics ? d.metrics.pAvg : d.dc.vak * d.dc.ia) + (d.dc.vg2k && d.dc.ig2 ? d.dc.vg2k * d.dc.ig2 : 0); }
       else if (c.type === "opamp" || c.type === "chipamp") { const d = (r.dc.devices[c.id] || {}).main; if (d && d.pd > 0) ics += d.pd; }

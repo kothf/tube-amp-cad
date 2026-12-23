@@ -6,6 +6,23 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.438.0] - 2026-12-23
+
+An antenna part: a real load for a transmitter and a real signal for a receiver.
+
+### Added
+- **Antenna** (Passive › Antennas): matched 50 Ω, tuned from its data sheet (2450AT18A100 built in), quarter-wave
+  whip, dipole, folded dipole, short whip, air loop and ferrite rod, with their own symbols. Impedance, resonant
+  frequency, bandwidth and gain are fields; the impedance follows frequency in every analysis.
+- The inspector plots VSWR and gives the power into the antenna, EIRP, field strength at a distance and the strongest
+  harmonic, from the steady state or, for an oscillator or a modulated transmitter, from the last Transient run.
+- **Reception**: a station of a given field strength, with AM or FM in the transient, drives the circuit through the
+  antenna; the inspector shows the signal, the power the receiver takes and the loss by mismatch.
+
+### Fixed
+- The SPICE export wrote an RF inductor without its series resistance, which left the coil unconnected. It now writes
+  the resistance, the winding's capacitance and the core's loss.
+
 ## [3.437.0] - 2026-12-23
 
 The AI tests its own circuits with the app's instruments before it calls them ready.

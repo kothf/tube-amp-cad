@@ -181,6 +181,7 @@
       case "ta7642": return ["AM radio IC", "TA7642", "TO-92, Toshiba (and its copies: UTC7642, MK484)"];
       case "dgmos": { const m = L.DGMOS[p.model] || L.DGMOS.BF998; return ["Dual-gate MOSFET", p.model || "BF998", m.pkg === "X4" ? "four leads" : m.pkg]; }
       case "rfconn": { const m = L.RF_CONNS[p.type] || L.RF_CONNS["sma-edge"]; return ["RF connector", m.name, ""]; }
+      case "antenna": { const k = L.ANTENNAS[p.kind] ? p.kind : "matched", m = k === "tuned" && L.ANT_MODELS[p.model]; return m ? ["Chip antenna", p.model, m.name.replace(/^.*? · /, "")] : [`Antenna: ${L.ANTENNAS[k].short.toLowerCase()}`, k === "whip" ? `${+p.len} m` : k === "loop" || k === "rod" ? f(p.l, "H") : f(p.r, "Ω"), k === "matched" ? "" : k === "whip" ? `Ø${+p.dia} mm` : k === "loop" ? `${+p.turns} turns, Ø${+p.dloop} cm` : k === "rod" ? `${+p.turns} turns on a rod ${+p.drod} × ${+p.lrod} mm` : f(p.f0, "Hz")]; }
       case "trimcap": { const m = L.TRIMCAPS[p.range] || L.TRIMCAPS["5-30"]; return ["Trimmer capacitor", m.name, "set to tune, with a plastic trimming tool"]; }
       case "coax": { const m = L.COAX[p.type] || L.COAX["RG-58"]; return ["Coax cable", p.type === "ideal" ? `${f(+p.z0 || 50, "Ω")} coax` : p.type, `${+p.len} m; ${m.name}`]; }
       case "crystal": { const m = L.CRYSTALS[p.f] || L.CRYSTALS["16M"]; return ["Quartz crystal", m.name, `${m.pkg}, load capacitors ${m.cl}`]; }

@@ -148,6 +148,37 @@
       let p = 0, vv = 0; for (let k = 0; k < w.v.length; k++) { p += w.v[k] * w.i[k]; vv += w.v[k] * w.v[k]; }
       return { p: p / w.v.length, vrms: Math.sqrt(vv / w.v.length) };
     }
+    // an antenna's power: the mean of the feed's voltage times the current through its first resistance (a folded
+    // dipole's stubs take none), > 0 into the antenna, < 0 out of it to a receiver; the rms voltage, and the strongest
+    // harmonic of the feed voltage in dB from the carrier. From the steady state, or, where the last Transient run put
+    // more than ten times its power there (a transmitter: the steady state holds only its audio), from that run's
+    // second half (tran: true)
+    function antennaPower(c) {
+      const r = S.sim.result, two = pinNetOf(c, "1") !== undefined, a = two ? "1" : "A", el = buildNetlist().elements.find(x => x.id === c.id && x.kind === "R");
+      if (!el) return null;
+      const take = (nodes, w) => {
+        const at = n => (n > 0 ? nodes[n] : null), f = at(el.nodes[0]), m = at(el.nodes[1]), g = two ? at(pinNetOf(c, "2")) : null, any = f || g || m, x = (y, k) => (y ? y[k] : 0);   // either side may be ground
+        if (!any) return null;
+        let p = 0, vv = 0, s = 0, mean = 0; const N = any.length, v = new Float32Array(N);
+        for (let k = 0; k < N; k++) { v[k] = x(f, k) - x(g, k); const q = w(k); mean += q * v[k]; p += q * v[k] * (x(f, k) - x(m, k)) / el.r; vv += q * v[k] * v[k]; s += q; }
+        return s > 0 ? { p: p / s, vrms: Math.sqrt(Math.max(0, vv / s - (mean / s) * (mean / s))), v } : null;
+      };
+      if (pinNetOf(c, a) === undefined) return null;
+      let still = null;
+      const strongest = (h, vrms) => { const top = h.slice(1).reduce((b, x, i) => (x > b.x ? { x, n: i + 2 } : b), { x: 0, n: 0 }); return h[0] > 0 && top.x > 1e-5 * h[0] && h[0] > 0.5 * vrms ? { n: top.n, db: 20 * Math.log10(top.x / h[0]) } : null; };
+      if (r && r.tran && r.tran.fBase) {
+        const q = take(r.tran.nodes, () => 1);
+        if (q && q.vrms > 1e-12) still = { p: q.p, vrms: q.vrms, f: r.tran.fBase, harm: strongest(harmonics(q.v, r.tran.fBase, r.tran.dt, 7), q.vrms) };
+      }
+      const TR = S.tran, t = TR && TR.result && TR.result.ok && !TR.stale && TR.result.kind !== "dc" && TR.result.t;
+      if (!t || t.length < 20) return still;
+      const end = t[t.length - 1], from = (t[0] + end) / 2, step = k => (t[k] < from || !k ? 0 : (t[Math.min(k + 1, t.length - 1)] - t[k - 1]) / 2), q = take(TR.result.nodes, step);
+      if (!q || !(q.vrms > 1e-12) || (still && Math.abs(q.p) <= 10 * Math.abs(still.p))) return still;
+      const i0 = t.findIndex(x => x >= from), x = root.OscTest ? root.OscTest.crossings(t, q.v, i0, t.length) : [], f = x.length > 2 ? (x.length - 1) / (x[x.length - 1] - x[0]) : 0;
+      // the harmonics by a windowed Fourier sum over the run's own steps
+      const amp = n => { let re = 0, im = 0, s = 0; for (let k = i0; k < t.length; k++) { const w = step(k) * (1 - Math.cos(2 * Math.PI * (t[k] - from) / (end - from))), a = 2 * Math.PI * n * f * (t[k] - from); re += w * q.v[k] * Math.cos(a); im += w * q.v[k] * Math.sin(a); s += w; } return 2 * Math.hypot(re, im) / s; };
+      return { p: q.p, vrms: q.vrms, f, harm: x.length > 8 ? strongest([1, 2, 3, 4, 5].map(amp), q.vrms) : null, tran: true };
+    }
     function stats(a) {
       if (!a || !a.length) return null;
       let mn = Infinity, mx = -Infinity, s = 0;
@@ -289,6 +320,6 @@
       if (b && isFinite(b.rg) && b.rg > 0) add(`Grid circuit R (${fixed ? "fixed" : "cathode"} bias)`, b.rg, rgLim, "Ω", (v, m) => `has ${v} in its grid circuit, more than the ${m} allowed with ${fixed ? "fixed" : "cathode"} bias (the tube can run away as it warms)`);
       return out;
     }
-    return { acDigits, harmonics, netAC, netAvg, netDC, netWave, oneCycle, otDcCurrent, pinCurrent, pinCurrents, pinMap, pinNetOf, sigDevice, sigDiffers, sigPinCurrent, resistorPower, semiData, signalFreq, speakerPower, speakerWave, stats, tubeData, tubeLimits, waveOf, wireCurrents };
+    return { acDigits, harmonics, netAC, netAvg, netDC, netWave, oneCycle, otDcCurrent, pinCurrent, pinCurrents, pinMap, pinNetOf, sigDevice, sigDiffers, sigPinCurrent, resistorPower, semiData, signalFreq, antennaPower, speakerPower, speakerWave, stats, tubeData, tubeLimits, waveOf, wireCurrents };
   };
 })(window);

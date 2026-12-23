@@ -1380,6 +1380,13 @@ the circuit that was on the sheet.
   tracks more than 10 % off. *Via fence along it* (track menu) puts ground vias
   on both sides every λ/20 or 2.5 mm, skipping places a clearance forbids
   (`tests/rfboard.test.mjs`).
+- **Antennas (3.438.0).** *Passive › Antennas*: matched 50 Ω, tuned from its
+  data (a 2.45 GHz chip antenna built in), quarter-wave whip, dipole, folded
+  dipole, short whip, air loop and ferrite rod, each an equivalent circuit whose
+  impedance follows frequency. The inspector gives VSWR, power, EIRP, field
+  strength and the strongest harmonic; as a receiving antenna it brings in a
+  station of a given field strength, with AM or FM in the transient
+  (`tests/antenna.test.mjs`).
 - **RF passives (3.365.0).** *Passive › RF*: RF inductors and chokes (L, Q,
   self-resonance), air-core coils (Wheeler, Medhurst) and coils on Amidon
   toroids (AL·N², iron powder or ferrite), trimmer capacitors, and coax cable

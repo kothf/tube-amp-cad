@@ -1236,6 +1236,9 @@
       const col = led ? C.ceramic : g.type === "resistor" ? C.black : g.type === "inductor" ? C.core : C.chipCap;
       out.push(box(-L / 2 + e, -W / 2, L / 2 - e, W / 2, 0, H, col, to), box(-L / 2, -W / 2, -L / 2 + e, W / 2, 0, H, C.metal, to), box(L / 2 - e, -W / 2, L / 2, W / 2, 0, H, C.metal, to));
       if (led) out.push(box(-L / 2 + e, -W / 2 + 0.1, L / 2 - e, W / 2 - 0.1, H, H + 0.25, C.led, to, { alpha: 0.75 }));
+    } else if (name === "ANT-3216") {
+      // a ceramic chip, its feed mark on top toward pad 1
+      out.push(box(-1.1, -0.8, 1.1, 0.8, 0, 1.3, C.ceramic, to), box(-1.6, -0.8, -1.1, 0.8, 0, 1.3, C.metal, to), box(1.1, -0.8, 1.6, 0.8, 0, 1.3, C.metal, to), box(-1.1, -0.2, -0.4, 0.2, 1.3, 1.32, C.chipCap, to));
     } else if (D.SMD_DIODES[name]) {
       const [L, W, H] = D.SMD_DIODES[name];
       if (name === "MINIMELF") out.push(cylX(0, W / 2, W / 2, -L / 2, L / 2, C.glassRed, to), cylX(0, W / 2 + 0.02, W / 2 + 0.02, -L / 2, -L / 2 + 0.6, C.diode, to));

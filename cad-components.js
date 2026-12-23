@@ -1931,6 +1931,23 @@
       ctx.fillStyle = COL.fill; ctx.fillRect(-16, -12, 32, 24); ctx.strokeRect(-16, -12, 32, 24);
       [-6, 0, 6].forEach((y, i) => { ctx.beginPath(); for (let x = -9; x <= 9; x++) { const yy = y + 2 * Math.sin(x * Math.PI / 4.5); x === -9 ? ctx.moveTo(x, yy) : ctx.lineTo(x, yy); } ctx.stroke(); if (i !== 1) line(ctx, [-3, y + 3, 3, y - 3]); });
     },
+    antenna(ctx, c) {
+      const k = antKind((c && c.params) || {});
+      if (k === "dipole") { line(ctx, [-10, 20, -10, -10, -28, -10]); line(ctx, [10, 20, 10, -10, 28, -10]); return; }
+      if (k === "folded") {
+        // one conductor out and back: the two halves joined over the feed
+        ctx.beginPath(); ctx.moveTo(-10, 20); ctx.lineTo(-10, -8); ctx.lineTo(-24, -8); ctx.arc(-24, -13, 5, Math.PI / 2, Math.PI * 1.5); ctx.lineTo(24, -18); ctx.arc(24, -13, 5, -Math.PI / 2, Math.PI / 2); ctx.lineTo(10, -8); ctx.lineTo(10, 20); ctx.stroke(); return;
+      }
+      if (k === "loop") { line(ctx, [-10, 20, -10, 4, -18, 4, -18, -20, 18, -20, 18, 4, 10, 4, 10, 20]); return; }
+      if (k === "rod") {
+        // the winding on its rod, the rod longer than the winding (KiCad and the magazines draw it so)
+        line(ctx, [-20, 20, -20, 0]); line(ctx, [20, 20, 20, 0]);
+        ctx.beginPath(); for (let i = 0; i < 4; i++) ctx.arc(-15 + i * 10, 0, 5, Math.PI, 0); ctx.stroke();
+        ctx.fillStyle = COL.fill; ctx.fillRect(-28, -16, 56, 6); ctx.strokeRect(-28, -16, 56, 6); return;
+      }
+      // the general antenna symbol (IEC 60617, IEEE 315): the mast and its two arms
+      line(ctx, [0, 20, 0, -20]); line(ctx, [-12, -20, 0, -4, 12, -20]);
+    },
     rfconn(ctx) {
       // a coaxial socket (IEC 60617 S00366): the centre contact inside the shell's arc, the shell's lead below
       line(ctx, [-30, 0, -6, 0]);
@@ -6584,6 +6601,79 @@
     bnc: { name: "BNC jack, right angle, board mount (50 Ω)", fp: "BNC-RA" }, f: { name: "F jack, board mount (75 Ω, TV and satellite)", fp: "F-RA" },
     ufl: { name: "U.FL (IPEX MHF) socket, SMD (50 Ω)", fp: "UFL" }
   };
+  // Antennas (LIB.antenna). Each kind: its impedance at resonance r (Ω), the bandwidth bw in which its VSWR against
+  // that resistance stays under 2 (%), its gain g (dBi), whether it is fed between two pins or against the circuit's
+  // ground, and a frequency to start from
+  const ANTENNAS = {
+    matched: { name: "Matched: the same impedance at every frequency", short: "Matched antenna", r: 50, g: 2.15, f0: 100e6 },
+    tuned: { name: "Tuned antenna from its data (impedance, bandwidth, gain)", short: "Tuned antenna", r: 50, bw: 5, g: 2, f0: 433.92e6 },
+    mono: { name: "Quarter-wave whip over a ground plane (36.5 Ω)", short: "Quarter-wave whip", r: 36.5, bw: 9, g: 5.15, f0: 145e6 },
+    dipole: { name: "Half-wave dipole (73 Ω)", short: "Half-wave dipole", r: 73, bw: 9, g: 2.15, f0: 100e6, two: true },
+    folded: { name: "Folded dipole (300 Ω)", short: "Folded dipole", r: 300, bw: 12, g: 2.15, f0: 100e6, two: true },
+    whip: { name: "Short whip or wire (length under a quarter wave)", short: "Short whip", f0: 10e6 },
+    loop: { name: "Small air loop (turns, diameter)", short: "Air loop", f0: 1e6, l: 200e-6, q: 100, turns: 15, two: true },
+    rod: { name: "Ferrite rod (AM radio)", short: "Ferrite rod", f0: 1e6, l: 350e-6, q: 150, turns: 60, two: true }
+  };
+  // ready antennas of the tuned kind: 2450AT18A100 from Johanson's data sheet of 7/18/2014 (2400–2500 MHz with a
+  // return loss of 9.5 dB or more, which is VSWR 2; 0.5 dBi peak, 2 W, 3.2 × 1.6 × 1.3 mm, pad 1 the feed, pad 2 not connected)
+  const ANT_MODELS = {
+    "2450AT18A100": { name: "2450AT18A100 · 2.45 GHz chip, 3.2 × 1.6 mm (Johanson)", f0: 2.45e9, r: 50, bw: 100 / 24.5, g: 0.5, pmax: 2, fp: "ANT-3216" }
+  };
+  const antKind = p => (ANTENNAS[p.kind] ? p.kind : "matched");
+  const antModel = p => (antKind(p) === "tuned" && ANT_MODELS[p.model]) || null;
+  const C_LIGHT = 299792458, posOr = (v, d) => (+v > 0 ? +v : d);
+  // a loop's effective area N·A·µ (m²): the rod's own µ from its slenderness (a long ellipsoid of µi 400)
+  function antArea(p) {
+    const n = posOr(p.turns, 1);
+    if (antKind(p) === "loop") return { na: n * Math.PI * Math.pow(posOr(p.dloop, 30) / 200, 2), mu: 1 };
+    const d = posOr(p.drod, 10), m = Math.max(1.05, posOr(p.lrod, 100) / d), q = Math.sqrt(m * m - 1), dm = (m / q * Math.log(m + q) - 1) / (m * m - 1), mu = 400 / (1 + dm * 399);
+    return { na: n * Math.PI * Math.pow(d / 2000, 2) * mu, mu };
+  }
+  const loopRr = (na, f) => 320 * Math.pow(Math.PI, 4) * Math.pow(na * f * f / (C_LIGHT * C_LIGHT), 2);
+  /** An antenna's equivalent circuit from the feed to its return: r1, then c, l and (l2 ∥ r2) in series; a folded
+      dipole also has ls ∥ cs across the feed, its two quarter-wave stubs. A value that is missing is not there.
+      A short whip is Chu's circuit of a small dipole: c, then l2 ∥ r2, whose resistance rises with f² as the
+      radiation resistance 10·(2πh/λ)² does; r1 is the ground's and the coil's loss */
+  function antNet(p) {
+    const k = antKind(p), f0 = posOr(p.f0, ANTENNAS[k].f0), w0 = 2 * Math.PI * f0;
+    if (k === "matched") return { r1: posOr(p.r, 50) };
+    if (k === "whip") {
+      const h = posOr(p.len, 1), a = posOr(p.dia, 3) / 2000, c = 2 * Math.PI * 8.8541878e-12 * h / Math.max(0.5, Math.log(h / a) - 1), wr = 1.5 * C_LIGHT / h, l2 = 1 / (wr * wr * c);
+      return { r1: Math.max(+p.rg || 0, 1e-3), c, l2, r2: Math.pow(l2 * C_LIGHT / h, 2) / 10 };
+    }
+    if (k === "loop" || k === "rod") {
+      const l = posOr(p.l, ANTENNAS[k].l), rr = loopRr(antArea(p).na, f0);
+      return { r1: w0 * l / posOr(p.q, 100) + rr, l };
+    }
+    const r = posOr(p.r, ANTENNAS[k].r), q = Math.SQRT1_2 / (Math.min(100, posOr(p.bw, 9)) / 100), l = q * r / w0, x = { r1: r, l, c: 1 / (w0 * w0 * l) };
+    if (k === "folded") { x.cs = Math.PI / (4 * w0 * 600); x.ls = 1 / (w0 * w0 * x.cs); }
+    return x;
+  }
+  /** The feed impedance [R, X] at f, and rad: the part of the power taken in that is radiated (a whip and a loop; else 1, a loss is in the gain) */
+  function antennaZ(p, f) {
+    const x = antNet(p), k = antKind(p), w = 2 * Math.PI * f;
+    let R = x.r1, X = (x.l ? w * x.l : 0) - (x.c ? 1 / (w * x.c) : 0), rad = 1;
+    if (x.l2) { const wl = w * x.l2, d = x.r2 * x.r2 + wl * wl, rr = x.r2 * wl * wl / d; X += x.r2 * x.r2 * wl / d; R += rr; rad = rr / R; }
+    if (k === "loop" || k === "rod") rad = Math.min(1, loopRr(antArea(p).na, f) / R);
+    if (x.ls) { const B = w * x.cs - 1 / (w * x.ls), d = R * R + X * X, g = R / d, b = B - X / d, m = g * g + b * b; R = g / m; X = -b / m; }
+    return { r: R, x: X, rad };
+  }
+  const antVswr = (z, z0) => { const g = Math.min(0.999999, Math.hypot(z.r - z0, z.x) / Math.hypot(z.r + z0, z.x)); return (1 + g) / (1 - g); };
+  /** Gain over an isotropic antenna (dBi), its losses in it */
+  function antGain(p, f) {
+    const k = antKind(p);
+    if (k === "whip" || k === "loop" || k === "rod") return 10 * Math.log10((k === "whip" ? 3 : 1.5) * Math.max(antennaZ(p, f).rad, 1e-30));
+    return isFinite(+p.g) ? +p.g : ANTENNAS[k].g;
+  }
+  /** Effective length (m): the open-circuit voltage for 1 V/m of field at f. A whip over ground: half its height; a loop: 2πNAµ/λ;
+      the others from gain and resistance (λ/π for a half-wave dipole; the quarter-wave whip half of that, its gain counting the ground's reflection) */
+  function antLength(p, f) {
+    const k = antKind(p), lam = C_LIGHT / f;
+    if (k === "whip") return posOr(p.len, 1) / 2;
+    if (k === "loop" || k === "rod") return 2 * Math.PI * antArea(p).na / lam;
+    return 2 * Math.sqrt(Math.pow(10, antGain(p, f) / 10) * posOr(p.r, ANTENNAS[k].r) / (4 * Math.PI * 376.730313)) * lam / (k === "mono" ? 2 : 1);
+  }
+  const antSize = p => { const k = antKind(p), lam = C_LIGHT / posOr(p.f0, ANTENNAS[k].f0), m = v => (v < 1 ? `${+(v * 100).toPrecision(3)} cm` : `${+v.toPrecision(3)} m`); return k === "mono" ? m(0.2375 * lam) : k === "dipole" || k === "folded" ? m(0.475 * lam) : ""; };
   // S-parameter blocks (LIB.spblock): the sample, the port count and the file's data (parsed once per text)
   const SPAR_SAMPLE = "! a 50 ohm 3 dB attenuator, flat (sample data)\n# MHZ S MA R 50\n1 0 0 0.70795 0 0.70795 0 0 0\n20000 0 0 0.70795 0 0.70795 0 0 0\n";
   const sparPorts = c => Math.max(1, Math.min(4, Math.round(+(c && c.params && c.params.ports)) || 2));
@@ -10957,7 +11047,7 @@
         { key: "l", label: "Inductance", unit: "H", kind: "eng", when: c => (c.params.kind || "chip") === "chip" },
         { key: "srf", label: "Self-resonant frequency (empty: none)", unit: "Hz", kind: "eng", when: c => (c.params.kind || "chip") === "chip" },
         { key: "dcr", label: "DC resistance", unit: "Ω", kind: "eng", when: c => (c.params.kind || "chip") === "chip" },
-        { key: "turns", label: "Turns", kind: "number", min: 1, max: 500, dflt: 10, when: c => c.params.kind === "air" || c.params.kind === "toroid" },
+        { key: "turns", label: "Coil turns", kind: "number", min: 1, max: 500, dflt: 10, when: c => c.params.kind === "air" || c.params.kind === "toroid" },
         { key: "dia", label: "Coil diameter (mm)", kind: "number", min: 0.5, max: 200, dflt: 6, when: c => c.params.kind === "air" },
         { key: "len", label: "Coil length (mm)", kind: "number", min: 0.5, max: 500, dflt: 10, when: c => c.params.kind === "air" },
         { key: "core", label: "Core", kind: "select", wide: true, when: c => c.params.kind === "toroid", options: () => Object.entries(RF_CORES).map(([k, m]) => [k, `${k} · AL ${m.al} nH/t² · ${RF_MIX[m.mix].use}`]) },
@@ -10971,9 +11061,9 @@
       },
       build: (c, net, alloc, out) => {
         const x = rfIndOf(c), mid = alloc();
-        out.push({ id: c.id + "#rs", kind: "R", nodes: [net("1"), mid], r: Math.max(x.rs, 1e-3), internal: true }, { id: c.id, kind: "L", nodes: [mid, net("2")], l: x.l });
-        if (x.cp > 0) out.push({ id: c.id + "#cp", kind: "C", nodes: [net("1"), net("2")], c: x.cp, internal: true });
-        if (x.rp > 0) out.push({ id: c.id + "#rp", kind: "R", nodes: [net("1"), net("2")], r: x.rp, internal: true });
+        out.push({ id: c.id + "#rs", kind: "R", nodes: [net("1"), mid], r: Math.max(x.rs, 1e-3) }, { id: c.id, kind: "L", nodes: [mid, net("2")], l: x.l });
+        if (x.cp > 0) out.push({ id: c.id + "#cp", kind: "C", nodes: [net("1"), net("2")], c: x.cp });
+        if (x.rp > 0) out.push({ id: c.id + "#rp", kind: "R", nodes: [net("1"), net("2")], r: x.rp });
       }
     },
     // a trimmer capacitor: its range and how far it is turned
@@ -11042,6 +11132,86 @@
         out.push({ id: id + "#ca", kind: "C", nodes: [a, g], c: q.a.c, internal: true }, { id: id + "#la", kind: "L", nodes: [a, g], l: q.a.l, internal: true });
         out.push({ id: id + "#lb", kind: "L", nodes: [a, mid], l: q.b.l, internal: true }, { id, kind: "C", nodes: [mid, b], c: q.b.c });
         out.push({ id: id + "#cc", kind: "C", nodes: [b, g], c: q.c.c, internal: true }, { id: id + "#lc", kind: "L", nodes: [b, g], l: q.c.l, internal: true });
+      }
+    },
+    // an antenna: the load a transmitter really drives and the source a receiver listens to (antNet: its equivalent
+    // circuit). Receiving, the field's voltage in its effective length sits in series, an AM signal as its carrier and
+    // two sidebands, FM as SPICE's SFFM
+    antenna: {
+      name: "Antenna", prefix: "AE", group: "Passive",
+      bbox: c => ({ dipole: [-28, -12, 28, 20], folded: [-30, -20, 30, 20], loop: [-20, -22, 20, 20], rod: [-30, -18, 30, 20] })[antKind(c.params)] || [-14, -22, 14, 20],
+      defaults: { kind: "matched", model: "", f0: 100e6, r: 50, bw: 5, g: 2.15, len: 1, dia: 3, rg: 10, l: 350e-6, q: 150, turns: 60, dloop: 30, drod: 10, lrod: 100, z0: 50, dist: 100, rx: "off", e: 1e-3, fs: 100e6, mod: "none", fa: 1000, depth: 30, dev: 75e3 },
+      pins: c => { const k = antKind(c.params), x = k === "rod" ? 20 : 10; return ANTENNAS[k].two ? [{ id: "1", x: -x, y: 20, name: "feed" }, { id: "2", x, y: 20, name: "feed, other side" }] : [{ id: "A", x: 0, y: 20, name: "feed (against the circuit's ground)" }]; },
+      value: c => {
+        const p = c.params, k = antKind(p), m = antModel(p);
+        if (m) return p.model;
+        if (k === "whip") return `${+p.len} m`;
+        if (k === "loop" || k === "rod") return fmtEng(posOr(p.l, ANTENNAS[k].l), "H");
+        return fmtEng(posOr(p.r, ANTENNAS[k].r), "Ω") + (k === "matched" ? "" : ` ${fmtEng(posOr(p.f0, ANTENNAS[k].f0), "Hz", 5)}`);
+      },
+      fields: [
+        { key: "kind", label: "Antenna", kind: "select", wide: true, options: Object.entries(ANTENNAS).map(([k, m]) => [k, m.name]),
+          apply: (c, v) => { const m = ANTENNAS[v]; if (!m) return; Object.assign(c.params, { kind: v, model: "" }); ["r", "bw", "g", "f0", "l", "q", "turns"].forEach(k => { if (m[k] !== undefined) c.params[k] = m[k]; }); c.params.fs = m.f0; } },
+        { key: "model", label: "Model", kind: "select", wide: true, when: c => antKind(c.params) === "tuned",
+          options: () => [["", "Custom (your values)"]].concat(Object.entries(ANT_MODELS).map(([k, m]) => [k, m.name])),
+          get: c => (ANT_MODELS[c.params.model] ? c.params.model : ""),
+          apply: (c, v) => { const m = ANT_MODELS[v]; if (m) Object.assign(c.params, { kind: "tuned", model: v, f0: m.f0, r: m.r, bw: m.bw, g: m.g, fs: m.f0 }); else c.params.model = ""; } },
+        { key: "f0", label: "Resonant frequency", unit: "Hz", kind: "eng", when: c => ["tuned", "mono", "dipole", "folded"].includes(antKind(c.params)) && !antModel(c.params) },
+        { key: "r", label: "Feed impedance", unit: "Ω", kind: "eng", when: c => !["whip", "loop", "rod"].includes(antKind(c.params)) && !antModel(c.params) },
+        { key: "bw", label: "Bandwidth with VSWR under 2 (%)", kind: "number", min: 0.05, max: 100, dflt: 9, when: c => ["tuned", "mono", "dipole", "folded"].includes(antKind(c.params)) && !antModel(c.params) },
+        { key: "g", label: "Gain (dBi)", kind: "number", min: -60, max: 60, dflt: 2.15, when: c => !["whip", "loop", "rod"].includes(antKind(c.params)) && !antModel(c.params) },
+        { key: "len", label: "Whip length (m)", kind: "number", min: 0.005, max: 300, dflt: 1, when: c => antKind(c.params) === "whip" },
+        { key: "dia", label: "Conductor diameter (mm)", kind: "number", min: 0.05, max: 200, dflt: 3, when: c => antKind(c.params) === "whip" },
+        { key: "rg", label: "Ground and loss resistance", unit: "Ω", kind: "eng", zero: true, when: c => antKind(c.params) === "whip" },
+        { key: "l", label: "Coil inductance", unit: "H", kind: "eng", when: c => ["loop", "rod"].includes(antKind(c.params)) },
+        { key: "q", label: "Coil Q", kind: "number", min: 1, max: 1000, dflt: 150, when: c => ["loop", "rod"].includes(antKind(c.params)) },
+        { key: "f0", label: "Q measured at", unit: "Hz", kind: "eng", when: c => ["loop", "rod"].includes(antKind(c.params)) },
+        { key: "turns", label: "Coil turns", kind: "number", min: 1, max: 1000, dflt: 60, when: c => ["loop", "rod"].includes(antKind(c.params)) },
+        { key: "dloop", label: "Loop diameter (cm)", kind: "number", min: 0.5, max: 1000, dflt: 30, when: c => antKind(c.params) === "loop" },
+        { key: "drod", label: "Rod diameter (mm)", kind: "number", min: 1, max: 100, dflt: 10, when: c => antKind(c.params) === "rod" },
+        { key: "lrod", label: "Rod length (mm)", kind: "number", min: 5, max: 1000, dflt: 100, when: c => antKind(c.params) === "rod" },
+        { key: "z0", label: "Feed line impedance (for VSWR)", unit: "Ω", kind: "eng", when: c => !["loop", "rod"].includes(antKind(c.params)) },
+        { key: "dist", label: "Field strength at (m)", kind: "number", min: 0.1, max: 1e6, dflt: 100, when: c => c.params.rx !== "on" },
+        { kind: "heading", label: "Reception" },
+        { key: "rx", label: "Signal from the air", kind: "select", wide: true, options: [["off", "None: it only takes power from the circuit"], ["on", "Receives a station of this field strength"]] },
+        { key: "e", label: "Field strength (rms, per metre)", unit: "V", kind: "eng", when: c => c.params.rx === "on" },
+        { key: "fs", label: "Station frequency", unit: "Hz", kind: "eng", when: c => c.params.rx === "on" },
+        { key: "mod", label: "Modulation (in Transient)", kind: "select", options: [["none", "None (carrier only)"], ["am", "AM"], ["fm", "FM"]], when: c => c.params.rx === "on" },
+        { key: "fa", label: "Audio frequency", unit: "Hz", kind: "eng", when: c => c.params.rx === "on" && c.params.mod !== "none" },
+        { key: "depth", label: "AM depth (%)", kind: "number", min: 0, max: 100, dflt: 30, when: c => c.params.rx === "on" && c.params.mod === "am" },
+        { key: "dev", label: "FM deviation", unit: "Hz", kind: "eng", when: c => c.params.rx === "on" && c.params.mod === "fm" }],
+      info: c => {
+        const p = c.params, k = antKind(p), x = antNet(p), m = antModel(p), f = k === "whip" ? (p.rx === "on" ? posOr(p.fs, 10e6) : posOr(p.f0, 10e6)) : posOr(p.f0, ANTENNAS[k].f0), z = antennaZ(p, f), z0 = posOr(p.z0, 50), sw = antVswr(z, z0), n = v => +v.toPrecision(3);
+        const zt = `${fmtEng(z.r, "Ω", 3)}${Math.abs(z.x) > 0.01 * z.r ? ` ${z.x < 0 ? "−" : "+"} j${fmtEng(Math.abs(z.x), "Ω", 3)}` : ""}`, at = `VSWR ${sw > 100 ? "over 100" : n(sw)} on a ${fmtEng(z0, "Ω")} line`;
+        const two = ANTENNAS[k].two ? "" : " Its return is the circuit's ground.";
+        let t;
+        if (k === "matched") t = `An antenna matched to ${fmtEng(x.r1, "Ω")} at every frequency, ${at}: the load to design a transmitter's output or a receiver's input for. A real one is matched only in its band: pick the kind you will use to see what the harmonics and a detuned band edge meet.${two}`;
+        else if (k === "whip") t = `A whip ${+p.len} m long over ground: ${fmtEng(x.c, "F", 3)} in series with a small radiation resistance. At ${fmtEng(f, "Hz", 4)}: ${zt}, ${n(100 * z.rad)} % of the power taken in is radiated, the rest heats the ${fmtEng(x.r1, "Ω")} of ground and loss. Tune the capacitance out with ${z.x < 0 ? fmtEng(-z.x / (2 * Math.PI * f), "H", 3) + " in series (a loading coil)" : "a capacitor in series"}. Good up to about ${fmtEng(C_LIGHT / (5 * posOr(p.len, 1)), "Hz", 2)}; near a quarter wave take the quarter-wave whip.${two}`;
+        else if (k === "loop" || k === "rod") { const A = antArea(p), fr = p.rx === "on" ? posOr(p.fs, f) : f; t = `${k === "rod" ? `A coil of ${+p.turns} turns on a ferrite rod ${+p.drod} × ${+p.lrod} mm (it gathers the field of ${n(A.mu)} times its own area, for a material of µ 400)` : `A loop of ${+p.turns} turns, ${+p.dloop} cm across`}: ${fmtEng(x.l, "H")} with ${fmtEng(x.r1, "Ω", 3)} of loss. At ${fmtEng(fr, "Hz", 4)} its effective length is ${fmtEng(antLength(p, fr), "m", 3)}: that many volts per V/m of field, times the Q of the circuit it is tuned in. Tune it with ${fmtEng(1 / (Math.pow(2 * Math.PI * fr, 2) * x.l), "F", 3)} across it. It is a receiving antenna: it radiates next to nothing.`; }
+        else t = `${m ? m.name.replace(/ · /, ", ") : ANTENNAS[k].short}: ${fmtEng(x.r1, "Ω", 3)} at ${fmtEng(f, "Hz", 5)}, ${at}, ${antGain(p, f)} dBi. Within ±${fmtEng(f * posOr(p.bw, 9) / 200, "Hz", 3)} its VSWR against its own impedance stays under 2; far off it is a small capacitor or an inductor, so a transmitter's harmonics meet no matched load.${antSize(p) ? ` About ${antSize(p)} of thin wire (95 % of the free-space length).` : ""}${m ? ` Up to ${m.pmax} W. Keep copper away under and round it, as its data sheet draws; the matching parts depend on your board.` : ""}${k === "dipole" || k === "folded" ? " It is balanced: feed it through a balun from a coax line." : ""}${two}`;
+        if (p.rx === "on") { const fs = posOr(p.fs, f), v = posOr(p.e, 0) * antLength(p, fs); t += ` Receiving ${fmtEng(+p.e, "V")}/m at ${fmtEng(fs, "Hz", 5)}: ${fmtEng(v, "V", 3)} rms open-circuit.`; }
+        return t;
+      },
+      freqOf: c => (c.params.rx === "on" ? +c.params.fs || 0 : 0),
+      build: (c, net, alloc, out) => {
+        const p = c.params, x = antNet(p), id = c.id, two = ANTENNAS[antKind(p)].two, g = two ? net("2") : 0, fs = +p.fs || 0, rx = p.rx === "on" && fs > 0 && +p.e > 0;
+        let at = net(two ? "1" : "A");
+        if (x.ls) out.push({ id: id + "#ls", kind: "L", nodes: [at, g], l: x.ls }, { id: id + "#cs", kind: "C", nodes: [at, g], c: x.cs });
+        // the series chain: each part to a node of its own, the last one to the return
+        const chain = [["r1", n => ({ id, kind: "R", nodes: n, r: x.r1 })]];
+        if (x.c) chain.push(["c", n => ({ id: id + "#c", kind: "C", nodes: n, c: x.c })]);
+        if (x.l) chain.push(["l", n => ({ id: id + "#l", kind: "L", nodes: n, l: x.l })]);
+        if (x.l2) chain.push(["l2", n => [{ id: id + "#l2", kind: "L", nodes: n, l: x.l2 }, { id: id + "#r2", kind: "R", nodes: n, r: x.r2 }]]);
+        if (rx) {
+          const a = Math.SQRT2 * +p.e * antLength(p, fs), fa = +p.fa || 0;
+          chain.push(["emf", n => {
+            const v = { id: id + "#emf", kind: "VSRC", nodes: n, wave: "sine", freq: fs, amp: a, offset: 0, phase: 0 };
+            if (p.mod === "fm" && fa > 0) { v.tw = { type: "sffm", vo: 0, va: a, fc: fs, mdi: (+p.dev || 0) / fa, fs: fa }; v.dcValue = 0; }
+            return v;
+          }]);
+          if (p.mod === "am" && fa > 0 && +p.depth > 0) [[-1, 90], [1, -90]].forEach(([s, ph], i) => chain.push(["sb" + i, n => ({ id: `${id}#sb${i + 1}`, kind: "V", nodes: n, v: 0, tw: { type: "sin", vo: 0, va: a * Math.min(100, +p.depth) / 200, freq: fs + s * fa, td: 0, theta: 0, phase: ph } })]));
+        }
+        chain.forEach(([, make], i) => { const to = i === chain.length - 1 ? g : alloc(); out.push(...[].concat(make([at, to]))); at = to; });
       }
     },
     // an RF connector on the board: SMA, BNC, F, U.FL; a pass-through for the board and the BOM (place an
@@ -11700,7 +11870,10 @@
       { sub: "RF" }, ["rfind", null, "RF inductor 1 µH (Q 50, SRF 200 MHz)"], ["rfind", { model: "78F100", l: 10e-6, q: 55, fq: 2.5e6, srf: 32e6, dcr: 0.5 }, "RF choke 10 µH (Bourns 78F)"],
       ["rfind", { kind: "air", turns: 8, dia: 6, len: 8, q: 150, fq: 30e6 }, "Air-core coil 8 turns Ø6 mm"], ["rfind", { kind: "toroid", core: "T50-2", turns: 20 }, "Toroid T50-2, 20 turns"], ["rfind", { kind: "toroid", core: "FT37-43", turns: 10 }, "Ferrite toroid FT37-43, 10 turns"], ["rfxfmr", null, "RF transformer 1:1 (T1-1 class)"], ["rfxfmr", { model: "T4-1" }, "Balun 1:4 (T4-1 class)"], ["cerfilter", null, "Ceramic filter 10.7 MHz"], ["cerfilter", { model: "455-15" }, "Ceramic filter 455 kHz"],
       ["trimcap", null, "Trimmer capacitor 5–30 pF"], ["trimcap", { range: "2-6" }, "Trimmer capacitor 2–6 pF"], ["crystal", { f: "7M030" }, "Crystal 7.030 MHz"], ["crystal", { f: "10M" }, "Crystal 10 MHz"],
-      ["coax", null, "Coax RG-58, 1 m"], ["coax", { type: "RG-6", len: 10, z0: 75, vf: 0.82 }, "Coax RG-6 (75 Ω), 10 m"]] },
+      ["coax", null, "Coax RG-58, 1 m"], ["coax", { type: "RG-6", len: 10, z0: 75, vf: 0.82 }, "Coax RG-6 (75 Ω), 10 m"],
+      { sub: "Antennas" }, ["antenna", null, "Antenna, 50 Ω"], ["antenna", { kind: "mono", r: 36.5, bw: 9, g: 5.15, f0: 145e6, fs: 145e6 }, "λ/4 whip antenna"], ["antenna", { kind: "dipole", r: 73, bw: 9, f0: 100e6 }, "λ/2 dipole antenna"], ["antenna", { kind: "folded", r: 300, bw: 12 }, "Folded dipole antenna (300 Ω)"],
+      ["antenna", { kind: "whip", f0: 10e6, fs: 10e6 }, "Short whip or wire antenna"], ["antenna", { kind: "loop", l: 200e-6, q: 100, turns: 15, f0: 1e6, fs: 1e6 }, "Air loop antenna"], ["antenna", { kind: "rod", f0: 1e6, fs: 1e6 }, "Ferrite rod antenna (AM)"],
+      ["antenna", { kind: "tuned", model: "2450AT18A100", f0: 2.45e9, r: 50, bw: 100 / 24.5, g: 0.5, fs: 2.45e9 }, "Chip antenna 2.45 GHz"]] },
     { group: "Switches & relays", items: [["switch"], ["spst", null, "Toggle switch (on–off)"], ["spst", { kind: "no" }, "Push button (normally open)"], ["spst", { kind: "nc" }, "Push button (normally closed)"], ["rotary", null, "Rotary selector, 1 pole"],
       ["footsw", null, "Footswitch 3PDT (pedal true bypass)"], ["mainssw", null, "Mains rocker, lit (DPST)"], ["spst", { kind: "standby", pos: "on" }, "Standby switch"],
       { sub: "Relays" }, ["relay", null, "Relay G5LE-1 (SPDT, power)"], ["relay", { model: "G5V-2" }, "Relay G5V-2 (DPDT, signal)"], ["relay", { model: "G6K-2", v: "5" }, "Relay G6K-2 (DPDT, small signal)"], ["relay", { model: "TQ2", v: "5" }, "Relay TQ2 (DPDT, small signal)"],
@@ -12762,6 +12935,34 @@
         return t;
       }
     },
+    antenna: {
+      panel: c => antennaPlot(c),
+      readout: (c, R) => {
+        const a = R.antennaPower(), p = c.params;
+        if (!a) return R.note(p.rx === "on" ? "No signal yet: Simulate." : "No signal at the antenna in the steady state. Drive the circuit with a generator, or, for an oscillator or a modulated transmitter, run Analyze ▾ Transient: the power is read from that run.");
+        // fmtEng reads under a nano-unit as zero: a received signal is often smaller
+        const f = p.rx === "on" ? +p.fs : a.f || R.signalFreq(), tiny = (v, u, d = 2) => (v > 0 && v < 1e-9 ? `${+(v * 1e12).toPrecision(3)}p${u}` : fmtEng(v, u, d)), pw = v => `${v < 1e-15 ? "" : tiny(v, "W", 1) + " · "}${(10 * Math.log10(v * 1000)).toFixed(1).replace("-", "−")} dBm`, m = antModel(p);
+        let h = "";
+        if (p.rx === "on" && a.p <= 0) {
+          // what a matched receiver could take, and what this one takes
+          const z = antennaZ(p, f), v = +p.e * antLength(p, f), av = v * v / (4 * z.r), got = -a.p;
+          h += R.kv("Open-circuit signal (rms)", tiny(v, "V")) + R.kv("Signal at the feed (rms)", tiny(a.vrms, "V")) + R.kv("Power to the receiver", got > 1e-24 ? pw(got) : "—");
+          h += R.kv("Lost by mismatch", got > 1e-24 ? `${Math.max(0, 10 * Math.log10(av / got)).toFixed(1)} dB` : "—");
+        } else {
+          h += R.kv("Power into the antenna", a.p > 0 ? pw(a.p) : "—", m && a.p > m.pmax ? "bad" : "") + R.kv("Voltage at the feed (rms)", fmtEng(a.vrms, "V", 2));
+          if (f > 0 && a.p > 0) {
+            const eirp = a.p * Math.pow(10, antGain(p, f) / 10), d = posOr(p.dist, 100);
+            h += R.kv("EIRP", pw(eirp)) + R.kv(`Field at ${d >= 1000 ? d / 1000 + " km" : d + " m"}`, `${tiny(Math.sqrt(30 * eirp) / d, "V")}/m`);
+            if (d < C_LIGHT / f / (2 * Math.PI)) h += R.note("That close (under λ/2π) the field is not the radiated one yet: take a longer distance.", "warn");
+          }
+          if (a.harm) h += R.kv("Strongest harmonic", `H${a.harm.n}, ${(-a.harm.db).toFixed(1)} dB down`, a.harm.db > -30 ? "warn" : "");
+        }
+        if (f > 0) { const z = antennaZ(p, f), sw = antVswr(z, posOr(p.z0, 50)); h += R.kv(`Impedance at ${fmtEng(f, "Hz", 3)}`, `${fmtEng(z.r, "Ω", 1)} ${z.x < 0 ? "−" : "+"} j${fmtEng(Math.abs(z.x), "Ω", 1)}`) + (["loop", "rod"].includes(antKind(p)) ? "" : R.kv(`VSWR at ${fmtEng(f, "Hz", 3)}`, sw > 100 ? "> 100" : sw.toFixed(2), sw > 3 && antKind(p) !== "whip" ? "warn" : "")); }
+        if (a.tran) h += R.note("Read from the last Transient run, over its second half.");
+        else if (p.rx !== "on" && f > 0 && f < 30e3) h += R.note("The steady state holds only the audio here, not the carrier. For the transmitter's power run Analyze ▾ Transient.", "warn");
+        return h;
+      }
+    },
     speaker: {
       panel: (c, R) => (c.params.model === "ts" ? speakerPlot(c) : null),
       readout: (c, R) => {
@@ -13206,6 +13407,29 @@
     return wrap;
   }
 
+  // an antenna's VSWR on its feed line over frequency, round its resonance (a matched one has nothing to plot;
+  // a loop or a rod is not meant for a line)
+  function antennaPlot(c) {
+    const p = c.params, k = antKind(p); if (!["tuned", "mono", "dipole", "folded"].includes(k)) return null;
+    const f0 = posOr(p.f0, ANTENNAS[k].f0), z0 = posOr(p.z0, 50), span = Math.min(0.8, Math.max(0.02, 1.5 * posOr(p.bw, 9) / 100)), f1 = f0 * (1 - span / 2), f2 = f0 * (1 + span / 2);
+    const wrap = document.createElement("div"); wrap.className = "spk-plot";
+    const cv = document.createElement("canvas"); cv.width = 300; cv.height = 150; cv.id = "ant-plot"; wrap.appendChild(cv);
+    const x = cv.getContext("2d"), W = cv.width, H = cv.height, L = 24, Rm = 10, T = 8, B = 18, top = 6;
+    const pts = Array.from({ length: 161 }, (_, i) => { const f = f1 + (f2 - f1) * i / 160; return [f, antVswr(antennaZ(p, f), z0)]; });
+    const X = f => L + (W - L - Rm) * (f - f1) / (f2 - f1), Y = v => H - B - (H - B - T) * (Math.min(v, top) - 1) / (top - 1);
+    x.fillStyle = "#0b0f14"; x.fillRect(0, 0, W, H); x.font = "9px ui-monospace, monospace";
+    [1, 2, 3, 4, 5, 6].forEach(v => { x.strokeStyle = v === 2 ? "#3fb950" : "#1b2430"; x.setLineDash(v === 2 ? [4, 3] : []); x.beginPath(); x.moveTo(L, Y(v)); x.lineTo(W - Rm, Y(v)); x.stroke(); x.fillStyle = "#6e7781"; x.fillText(String(v), 10, Y(v) + 3); });
+    x.setLineDash([]);
+    [f1, f0, f2].forEach((f, i) => { x.strokeStyle = "#1b2430"; x.beginPath(); x.moveTo(X(f), T); x.lineTo(X(f), H - B); x.stroke(); x.fillStyle = "#6e7781"; x.textAlign = ["left", "center", "right"][i]; x.fillText(fmtEng(f, "Hz", 2), X(f), H - 5); });
+    x.textAlign = "left"; x.fillText("VSWR", L + 3, T + 8);
+    x.save(); x.beginPath(); x.rect(L, T, W - L - Rm, H - B - T + 1); x.clip();
+    x.strokeStyle = "#ffd54f"; x.lineWidth = 1.5; x.beginPath(); pts.forEach(([f, v], i) => (i ? x.lineTo(X(f), Y(v)) : x.moveTo(X(f), Y(v)))); x.stroke(); x.restore();
+    const ok = pts.filter(q => q[1] <= 2), note = document.createElement("p"); note.className = "insp-help";
+    note.textContent = ok.length ? `VSWR on a ${fmtEng(z0, "Ω")} line: under 2 from ${fmtEng(ok[0][0], "Hz", 2)} to ${fmtEng(ok[ok.length - 1][0], "Hz", 2)}.` : `VSWR on a ${fmtEng(z0, "Ω")} line: never under 2. Match it with a transformer, a balun or an L network.`;
+    wrap.appendChild(note);
+    return wrap;
+  }
+
   // a packaged SPICE or library part's info ends with its junction, for the board's thermal map
   ["spice", "part"].forEach(k => {
     const info = LIB[k].info, fm = v => (v >= 10 ? String(Math.round(v)) : String(+(+v).toPrecision(3)));
@@ -13233,5 +13457,5 @@
     }
     return out;
   }
-  root.CadLib = { connBox, heaterWindings, heaterClass, heaterBudget, powerTxHt, DAUDIO, daudioOf, daudioRole, daudioLinks, i2sJudge, PPTCS, pptcModel, pptcR, GDTS, ESDS, THYRISTORS, thyrOf, OPTOTRIACS, optoTriacOf, SSRS, ssrOf, ENVMODS, envModel, envNet, MICMODS, micModel, micVolts, AMPMODS, ampModel, ESCS, escModel, escLeft, escParams, RF_XFMRS, CERFILS, DGMOS, RF_MIXERS, DB_MIXERS, MMICS, LOGDETS, cerfilNet, RF_CONNS, LINACTS, linactModel, PUMPS, pumpModel, BMS_BOARDS, bmsModel, bmsLeft, CHARGERS, PROG_TP, chargerModel, DCDCS, dcdcModel, dcdcVout, RF_CORES, RF_CHOKES, TRIMCAPS, COAX, rfIndOf, xtalOf, LOADCELLS, loadcellModel, loadcellX, FSRS, fsrOhms, FSR_CURVE, HALLS, hallModel, hallOut, REEDS, reedClosed, ENDSTOPS, endstopModel, TOUCHES, TOFS, IMUS, SONARS, sonarModel, sonarEcho, soundSpeed, IRDISTS, irdistModel, irdistVolts, LINESENS, linesensModel, qtrCover, tcrtIc, TCRT_REL, SURFACES, PRESENCE, presenceModel, presencePins, presenceHold, GATE_DRIVERS, gdrvOf, PROT_ICS, protOf, DARLINGTONS, darlOf, MOTOR_DRIVERS, mdrvOf, mdrvGeom, BLDC_DRIVERS, bldcDrvOf, drv10983Eeprom, SOLENOIDS, solenoidModel, ACMOTORS, acMotor, acPins, acNet, BLDCS, bldcModel, bldcPins, bldcNet, OPTENCS, optEnc, ENCMOTORS, encMotor, FANS, fanModel, fanPins, MOLEX, molexPins, molexRA, molexAmps, MIC_PRE, CLASSD_AMPS, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicPinOrder, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, netEnd, isSupplyName, railNote, textAt, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware, ACDCS, acdcModel, BUCK_ICS, buckOf };
+  root.CadLib = { connBox, heaterWindings, heaterClass, heaterBudget, powerTxHt, DAUDIO, daudioOf, daudioRole, daudioLinks, i2sJudge, PPTCS, pptcModel, pptcR, GDTS, ESDS, THYRISTORS, thyrOf, OPTOTRIACS, optoTriacOf, SSRS, ssrOf, ENVMODS, envModel, envNet, MICMODS, micModel, micVolts, AMPMODS, ampModel, ESCS, escModel, escLeft, escParams, RF_XFMRS, CERFILS, DGMOS, RF_MIXERS, DB_MIXERS, MMICS, LOGDETS, cerfilNet, RF_CONNS, ANTENNAS, ANT_MODELS, antNet, antennaZ, antGain, antLength, antVswr, LINACTS, linactModel, PUMPS, pumpModel, BMS_BOARDS, bmsModel, bmsLeft, CHARGERS, PROG_TP, chargerModel, DCDCS, dcdcModel, dcdcVout, RF_CORES, RF_CHOKES, TRIMCAPS, COAX, rfIndOf, xtalOf, LOADCELLS, loadcellModel, loadcellX, FSRS, fsrOhms, FSR_CURVE, HALLS, hallModel, hallOut, REEDS, reedClosed, ENDSTOPS, endstopModel, TOUCHES, TOFS, IMUS, SONARS, sonarModel, sonarEcho, soundSpeed, IRDISTS, irdistModel, irdistVolts, LINESENS, linesensModel, qtrCover, tcrtIc, TCRT_REL, SURFACES, PRESENCE, presenceModel, presencePins, presenceHold, GATE_DRIVERS, gdrvOf, PROT_ICS, protOf, DARLINGTONS, darlOf, MOTOR_DRIVERS, mdrvOf, mdrvGeom, BLDC_DRIVERS, bldcDrvOf, drv10983Eeprom, SOLENOIDS, solenoidModel, ACMOTORS, acMotor, acPins, acNet, BLDCS, bldcModel, bldcPins, bldcNet, OPTENCS, optEnc, ENCMOTORS, encMotor, FANS, fanModel, fanPins, MOLEX, molexPins, molexRA, molexAmps, MIC_PRE, CLASSD_AMPS, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicPinOrder, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, netEnd, isSupplyName, railNote, textAt, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware, ACDCS, acdcModel, BUCK_ICS, buckOf };
 })(globalThis);
