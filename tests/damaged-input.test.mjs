@@ -34,10 +34,14 @@ test("a damaged board: what cannot be read goes, the rest and every good board s
   const d = B.defaultRules(); assert.deepEqual([n.rules.clearance, n.rules.track, n.rules.power], [d.clearance, d.track, 3]);
   for (const w of [0, -5, 1e9, "a", null]) assert.ok(B.normaliseBoard({ outline: { w, h: w } }).outline.w <= B.MAX_BOARD && B.normaliseBoard({ outline: { w, h: w } }).outline.h > 0, `outline ${w}`);
   assert.deepEqual(B.normaliseBoard([1, 2]).parts, {});
+  // what goes is told
+  assert.equal(B.leftOut({ ...good, parts: { ...good.parts, c: { ref: "R2", x: "left", y: 1 } }, tracks: [null, null], vias: [...good.vias, null], outline: { w: -1, h: 5 } }), "the footprint of R2; 2 tracks; 1 via; the board's size");
+  assert.deepEqual([B.leftOut([1]), B.leftOut(undefined), B.leftOut(good)], ["the whole board", "", ""]);
   // every board of the gallery comes through untouched
   const dir = new URL("../examples/", import.meta.url);
   for (const f of readdirSync(dir).filter(f => f.endsWith(".json"))) {
     const b = JSON.parse(readFileSync(new URL(f, dir), "utf8")).board; if (!b) continue;
+    assert.equal(B.leftOut(b), "", `${f}: nothing left out`);
     const m = B.normaliseBoard(JSON.parse(JSON.stringify(b)));
     for (const k of ["parts", "tracks", "vias", "holes", "texts", "zones"]) assert.deepEqual(m[k], b[k] || (k === "parts" ? {} : []), `${f} ${k}`);
     assert.deepEqual([m.outline.w, m.outline.h], [b.outline.w, b.outline.h], f);

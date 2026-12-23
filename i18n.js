@@ -17,6 +17,7 @@
     const key = text.replace(/\s+/g, " ").trim(); if (!key) return null;
     if (Object.prototype.hasOwnProperty.call(D.text, key)) return D.text[key];
     for (const [re, to] of D.patterns) { const m = key.match(re); if (!m) continue; const t = typeof to === "function" ? to(...m) : key.replace(re, to); if (t !== null) return t; }   // null: not this pattern's text after all
+    if (D.note) { const t = D.note(key); if (t !== null) return t; }
     // a text made of pieces ("R1 · Resistor", "EL84 — Power Output Pentode"): each piece on its own
     for (const sep of [" · ", " — ", ": "]) {
       if (!key.includes(sep)) continue;

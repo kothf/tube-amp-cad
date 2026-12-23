@@ -6,6 +6,21 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.440.0] - 2026-12-23
+
+### Added
+- **Bad values in a file are named.** Text where a number belongs, or a negative resistance, is named with its part in the
+  status line and in Checks, and the circuit is not simulated until it is put right. A number written as text ("4.7k") is
+  read as the number.
+- **A damaged board says what it lost.** The status line and the board's rule check list the footprints, tracks, vias,
+  holes, texts and pours that could not be read.
+- A share link that was cut short, or lost its text on the way, says so. Before, nothing happened.
+- A KiCad project with no parts asks before it opens.
+
+### Changed
+- **The notes in the part lists are in Russian** in the Russian interface: about 700 of them, for transistors, op-amps,
+  transformers, relays, motors, sensors, modules and more. Part numbers and makers' names stay.
+
 ## [3.439.0] - 2026-12-23
 
 A test pass over the whole app, and the bugs it found.
