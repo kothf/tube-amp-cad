@@ -954,7 +954,7 @@
     "Ratings:": "Режимы:",
     "with nothing selected, the inspector's Checks list every part beyond its rating; for tubes Pa, Pg2, screen voltage, cathode current, heater-to-cathode voltage (set": "когда ничего не выбрано, Проверки в инспекторе перечисляют каждую деталь сверх её предельных режимов; для ламп Pa, Pg2, напряжение экрана, ток катода, напряжение накал–катод (задайте",
     "Heater DC potential": "Потенциал накала",
-    "Warm-up time constant": "Постоянная времени прогрева",
+    "Warm-up time constant": "Постоянная времени прогрева", "Warm-up time constant (s)": "Постоянная времени прогрева (с)",
     "for a raised heater) and the grid circuit resistance. A tube's inspector shows each as a share of its rating.": "для приподнятого накала) и сопротивление в цепи сетки. Инспектор лампы показывает каждый режим как долю от предельного.",
     "Simulate:": "Расчёт:",
     "re-simulates after every edit. Turn it off to simulate only on": "пересчитывает после каждой правки. Выключите, чтобы считать только по",
@@ -3716,6 +3716,15 @@
     "Ticked: the board, the instruments and the manual open as tabs at the bottom of this window, and the tabs switch between them. Not ticked: each gets a window of its own (for a second monitor)": "Отмечено: плата, приборы и руководство открываются вкладками внизу этого окна, вкладки переключают их. Не отмечено: у каждого своё окно (для второго монитора)",
     "The circuit run from its operating point (or from zero) for as long as you set, at the steps it needs: start-up, pulses and steps, oscillators, switching supplies; or a DC sweep of a supply, a part's value or the temperature. Any net, current or expression plotted, with measurements": "Схема, запущенная из рабочей точки (или с нуля) на заданное время с нужным ей шагом: включение, импульсы и ступеньки, генераторы, импульсные источники; или развёртка по постоянному току: источник, номинал детали или температура. Любая цепь, ток или выражение на графике, с измерениями",
     "No parts yet. Place resistors, capacitors, tubes, transformers… and they are listed here.": "Деталей пока нет. Поставьте резисторы, конденсаторы, лампы, трансформаторы… и они появятся здесь.",
+    "Browser storage is full or blocked: this circuit will not be here after a reload. Save it to a file (Ctrl+S)": "Хранилище браузера заполнено или закрыто: после перезагрузки этой схемы здесь не будет. Сохраните её в файл (Ctrl+S)",
+    "Client ID": "Идентификатор клиента", "Client Secret": "Секретный ключ клиента",
+    "Tube Amp CAD release (Help ▾ → About)": "Версия Tube Amp CAD (Справка ▾ → О программе)",
+    "Find part numbers asks Mouser for its own number, stock and price of each line's part. It needs your own free key: sign in at": "«Найти номера деталей» запрашивает у Mouser его номер, наличие и цену детали каждой строки. Нужен ваш бесплатный ключ: войдите на",
+    ", ask for a": ", запросите ключ", "Search API": "Search API",
+    "key and paste it here (30 searches a minute, 1,000 a day). It stays in this browser only; the circuit file keeps what was found, not the key. Leave it empty to stop searching Mouser.": "и вставьте его сюда (30 запросов в минуту, 1000 в день). Он хранится только в этом браузере; в файл схемы попадает найденное, но не ключ. Оставьте поле пустым, чтобы не искать в Mouser.",
+    "Say how the amplifier should sound. The AI proposes value changes to its tone-shaping parts (tone stack, coupling and bypass capacitors, cathode resistors, feedback, bright caps, supply sag), each with what it does to the sound; apply them, or press": "Опишите, как усилитель должен звучать. ИИ предложит новые номиналы деталей, от которых зависит звук (темброблок, разделительные и шунтирующие конденсаторы, катодные резисторы, обратная связь, конденсаторы яркости, просадка питания), и что каждый изменит в звуке; примените их или нажмите",
+    "on the answer to play the circuit as it is and with the changes in the Listen tab. Uses your AI key.": "в ответе, чтобы послушать на вкладке «Прослушать» схему как есть и с изменениями. Используется ваш ключ ИИ.",
+    "clean air": "чистый воздух", "0 % wet": "сухо", "Piezo disc 27 mm": "Пьезодиск 27 мм",
     "Not simulated yet.": "Ещё не рассчитано.", "Autosaved copies": "Автосохранённые копии",
     "DC operating point": "рабочая точка по постоянному току", "saved": "сохранено",
     "changes not saved (Ctrl+S)": "изменения не сохранены (Ctrl+S)",
@@ -3979,7 +3988,7 @@
     "Set every column back to its own width (drag a header's right edge to change one)": "Вернуть всем столбцам исходную ширину (ширину столбца меняет перетаскивание правого края его заголовка)",
     "Mouser key…": "Ключ Mouser…",
     "Your Mouser Search API key: Find part numbers then fills each line's Mouser #": "Ваш ключ Mouser Search API: тогда «Найти номера деталей» заполняет Mouser # каждой строки",
-    "Mouser API key": "Ключ API Mouser", "Search API key": "Ключ Search API",
+    "Mouser API key": "Ключ API Mouser", "Search API key": "Ключ Search API", "SPICE netlist": "SPICE-нетлист", "ZIP file": "Файл ZIP",
     "Mouser BOM Tool": "Mouser BOM Tool",
     "CSV for Mouser's BOM Tool (mouser.com/bom): Mouser's number, maker's part number, quantity for all the boards, designators": "CSV для BOM Tool Mouser (mouser.com/bom): номер Mouser, номер производителя, количество на все платы, позиционные обозначения",
     "Search the shops (DigiKey, Mouser, LCSC) for parts that fit this line": "Найти в магазинах (DigiKey, Mouser, LCSC) детали для этой строки",
@@ -5010,7 +5019,24 @@
     [/^“(.+)” is wired to (\S+): (.*?)(?:; supply from (.+?))?\.(?: Not wired: (.+?)\.)?(?: In the sketch: (.+))?$/, (m, n, b, sig, sup, not, use) => `«${text[n] || n}» подключён к ${b}: ${sig === "no signal pins" ? "сигнальных выводов нет" : sig.replace(/ on /g, " на ")}${sup ? `; питание от ${sup}` : ""}.` + (not ? ` Не подключены: ${not.replace(/no room at/g, "нет места у")}.` : "") + (use ? ` В скетче: ${text[use] || use}` : "")],
     // a pin offered for a module's signal with what speaks against it: "D3 · a PWM pin; an interrupt pin"
     [/^(~?[A-Z]+\d+(?: \/ \S+)?) · ((?:read at reset|strapping pin|the serial line|the USB line|ADC2: not while Wi-Fi runs|the board's LED is on it|also [A-Z]+|an analogue input|a PWM pin|an interrupt pin|no pull-up inside|timer \d is taken)(?:; .+)?)$/, (m, pin, why) => { const r = root.I18n && root.I18n.ru(`(${why})`); return r ? `${pin} · ${r.slice(1, -1)}` : null; }],
+    // a part's field in the sweep's list ("C1 rated temperature"): the inspector's own name of the field
+    [/^([A-Z]{1,4}\d+(?:\.\d+)?) ([a-z].+)$/, (m, ref, field) => { const t = ruField(field); return t === null ? null : `${ref}: ${t}`; }],
+    [/^(\d+) of (\d+) lines have a maker's part number(.*)$/s, (m, a, b, rest) => `Артикул производителя есть у строк: ${a} из ${b}${rest}`],
+    [/^The anode warms to it over a couple of minutes \(time constant about (\d+) s\)\. From about 525 °C, twice its rated dissipation, it glows red \(red-plating\), drawn so on the sheet\.$/, "Анод прогревается до неё за пару минут (постоянная времени около $1 с). Примерно с 525 °C, при удвоенной номинальной рассеиваемой мощности, он светится красным; так он и нарисован на листе."],
+    // a file that cannot be read, a value that is none
+    [/^Could not open (.+?): (the file is damaged: .+|not a Tube Amp CAD file, or damaged.*)$/, (m, f, why) => `Не удалось открыть ${f}: ${root.I18n.ru(why) || why}`],
+    [/^the file is damaged: (.+) has no place on the sheet$/, "файл повреждён: у детали $1 нет места на листе"],
+    [/^the file is damaged: part (\d+) cannot be read$/, "файл повреждён: деталь $1 не читается"],
+    [/^the file is damaged: wire (\d+) cannot be read$/, "файл повреждён: провод $1 не читается"],
+    [/^“(.*)” is not a value for this field: type a number such as 4\.7k, 4k7, 100n or 47u\. The old value stays\.$/, "«$1» — не значение для этого поля: введите число, например 4.7k, 4k7, 100n или 47u. Прежнее значение остаётся."],
+    [/^Designators used by more than one part: (.+?) \(change one in its inspector, or Renumber designations\)$/, "Обозначения стоят у нескольких деталей: $1 (измените одно в инспекторе или перенумеруйте обозначения)"]
   ];
+  // the inspector's fields by their lower-case English name, without the unit
+  let FIELDS = null;
+  function ruField(name) {
+    if (!FIELDS) { FIELDS = new Map(); for (const [k, v] of Object.entries(text)) { const q = /^(.+?)(?: \([^()]{1,6}\))?$/.exec(k)[1].toLowerCase(); if (!FIELDS.has(q)) FIELDS.set(q, v.replace(/ \([^()]{1,6}\)$/, "").replace(/^[А-ЯЁ](?=[а-яё ])/, x => x.toLowerCase())); } }
+    return FIELDS.get(name.toLowerCase()) || null;
+  }
   function ruDesignWhat(w) { return w.replace(/^Reading the schematic/, "Читаю схему").replace(/ · correction$/, " · исправление").replace(/^Design/, "Проект").replace(/ · revision (\d)/, " · доработка $1").replace(/ · test/, " · испытание").replace(/ · corrected/, " · исправленный"); }
   root.I18N_RU = { text, patterns };
 })(window);

@@ -6,6 +6,36 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.439.0] - 2026-12-23
+
+A test pass over the whole app, and the bugs it found.
+
+### Security
+- A part's name in a circuit file or a shared link could run as HTML in Checks and in the inspector, where the AI and
+  DigiKey keys are within reach. Text from a file is now always text, and the pages forbid handlers written into HTML.
+- A part number that starts with `=` or `@` is written as text in the BOM and order CSV files, so a spreadsheet does not
+  run it.
+
+### Fixed
+- **Typed values.** `4k7` was read as 4 k, `4n7` as 4 n, `4R7` as 4, `10к` as 10 and `0.022мк` as 0.022 F; `1/0` was
+  taken as 1 and `4.7kk` as 4.7 k. All common notations now work, what is no number is refused with a reason, and Escape
+  drops what was typed. A resistor may be 0 Ω.
+- **Dialogs hold the keyboard.** With Print, Settings, SPICE export and most other windows open, Delete, R, D and Ctrl+Z
+  still edited the circuit behind them. The Board's PCB maker and router windows now close with Escape too.
+- **Damaged files.** A circuit file with a broken wire or an unknown part crashed the opening and lost the circuit on the
+  sheet. It is now refused with a reason. A damaged board opens without the items that cannot be read.
+- Two CAD tabs: a reload showed the other tab's circuit.
+- A full or blocked browser storage was not reported, and the circuit was gone after a reload.
+- Board setup took a width of any size and then failed; the limit is 2 m.
+- Escape leaves the wire and bus tools.
+- Two links in the manual (Power sweep, Transient) went to the first page.
+
+### Added
+- Checks names designators that two parts share.
+- Screen readers get a name for every dialog and for the fields that had none; focus moves into a dialog, stays there
+  and returns.
+- Russian texts for the sweep's fields, the Mouser key and the AI voicing window.
+
 ## [3.438.0] - 2026-12-23
 
 An antenna part: a real load for a transmitter and a real signal for a receiver.
