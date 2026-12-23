@@ -592,7 +592,7 @@
   }
 
   // AC animation (View ▾ → Animate): dots for each wire's current, a tint for each node's AC (cad-anim.js)
-  const { animData, changed: animChanged, drawAnimDots, drawAnimHud, drawAnimTint, eyeLevel, relayOn, heaterLevel, lampLevel, ledLevel, meterReading, needleLevel, nixieLevel, vfdLevel, setAnim } = CadAnim({ S, buildNetlist, fmtEng, getCtx: () => ctx, netAvg, netDC, pinCurrent, pinMap, sigPinCurrent, pool, render, setStatus, signalFreq, stats, topo, wireCurrents });
+  const { animData, changed: animChanged, drawAnimDots, drawAnimHud, drawAnimTint, eyeLevel, relayOn, heaterLevel, lampLevel, ledLevel, meterReading, needleLevel, nixieLevel, vfdLevel, setAnim } = CadAnim({ S, buildNetlist, compPins, fmtEng, getCtx: () => ctx, key, netAvg, netDC, pinCurrent, pinMap, sigPinCurrent, pool, render, setStatus, signalFreq, stats, topo, wireCurrents });
   // what a display (part lcd) shows: the last Transient's screen, played back in real time under
   // Animate (the run, then 1.5 s of its last screen, in a loop); else the screen after setup() from
   // the operating point. time drives the cursor blink.
@@ -1895,7 +1895,7 @@
   function legendRows() {
     const r = S.sim.result; if (!r || !(S.showVolts || S.showAmps || S.anim.on)) return [];
     const rows = [], ac = S.showVolts && r.tran;
-    if (S.anim.on && animData()) rows.push({ anim: "dots", text: "AC current: dots swing with it (node mostly AC)" }, { anim: "dcdots", text: "DC current: dots flow steadily (node mostly DC)" }, { anim: "up", text: "node swinging up (above its DC)" }, { anim: "down", text: "node swinging down" });
+    if (S.anim.on && animData()) rows.push({ anim: "dots", text: "AC current: dots swing with it (mostly AC)" }, { anim: "dcdots", text: "DC current: dots flow steadily (mostly DC)" }, { anim: "up", text: "node swinging up (above its DC)" }, { anim: "down", text: "node swinging down" });
     else if (ac) rows.push({ glow: true, text: "signal: AC on the wire (≥ 1 % of its DC)" });
     if (S.showVolts) rows.push({ tag: "250V", fg: "#ffd54f", line: "rgba(255,213,79,0.35)", text: "DC voltage of the node" });
     if (ac) rows.push({ tag: "~1.2Vrms", fg: "#00e5ff", line: "rgba(0,229,255,0.45)", text: "AC on the node, rms" });

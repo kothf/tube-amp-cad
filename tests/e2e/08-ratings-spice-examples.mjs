@@ -343,6 +343,23 @@ check(missing.length === 0, `every asset loads${missing.length ? `: ${missing.sl
       return S.wires.filter(w => pins.has(w.x1 + "," + w.y1) || pins.has(w.x2 + "," + w.y2)).map(w => d.wires.get(w.id) && d.wires.get(w.id).mode);
     });
     check(mainsModes && mainsModes.length && mainsModes.every(x => x === "ac"), `Animate: the mains wires carry AC dots (${mainsModes && mainsModes.join(", ")})`);
+    // one current, one kind of dots: the wires at the two ends of every two-pin part agree (R12, from the speaker to the
+    // cathode, joins a node that is mostly DC to one that is mostly AC), and AC dots move alike on both
+    const twoEnds = await cad.evaluate(() => {
+      const S = TubeCAD.state, d = TubeCAD.anim().data, out = [];
+      S.comps.forEach(c => {
+        const ps = TubeCAD.compPins(c); if (ps.length !== 2) return;
+        const at = ps.map(p => S.wires.filter(w => (w.x1 === p.x && w.y1 === p.y) || (w.x2 === p.x && w.y2 === p.y)));
+        const a = at.map(l => l.length === 1 && d.wires.get(l[0].id)); if (!a[0] || !a[1]) return;
+        // the current into the part at one end comes out at the other: the same share of its peak at every frame
+        const inTo = k => { const w = at[k][0], s = w.x2 === ps[k].x && w.y2 === ps[k].y ? 1 : -1; return a[k].ac.map(v => s * v / a[k].pk); };
+        const p = inTo(0), q = inTo(1);
+        out.push({ ref: c.label, modes: a.map(x => x.mode), alike: a[0].mode === "dc" || p.every((v, j) => Math.abs(v + q[j]) < 0.05) });
+      });
+      return out;
+    });
+    const unlike = twoEnds.filter(x => x.modes[0] !== x.modes[1] || !x.alike), r12 = twoEnds.find(x => x.ref === "R12");
+    check(twoEnds.length > 5 && r12 && r12.modes[0] === "ac" && !unlike.length, `Animate: the same dots on both sides of ${twoEnds.length} two-pin parts, R12 ${r12 && r12.modes.join(" and ")}${unlike.length ? " (not: " + unlike.map(x => x.ref).join(", ") + ")" : ""}`);
     check(rect[2] > 75 && rect[2] < 100 && pk[1], `Gubin example: the 5Ц4С delivers ${rect[1]} (${rect[2]} % of 125 mA, not of the per-anode 62 mA); peak anode current ${pk[1]} (${pk[2]} % of 375 mA)`);
     // the BOM's Sim. max: worked out when the simulation finishes, with the BOM closed; every kind of part has one
     const bomRows = await cad.evaluate(() => { const S = TubeCAD.state; return { open: !document.getElementById("bom").hidden, rows: TubeCAD.bomData().rows.map(r => [r.refs, r.sim]) }; });

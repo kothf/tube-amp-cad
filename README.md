@@ -695,7 +695,9 @@ the circuit that was on the sheet.
     currents at 120 instants, capacitors' C·dV/dt included), chosen by the
     node's voltage. Where the node's DC voltage is at least its AC rms, violet
     dots flow steadily with the DC current; elsewhere pale dots swing with
-    the AC current. Each node's wires turn
+    the AC current. Wires in series, also through a resistor or another
+    two-pin part, show the same dots; where their nodes disagree, the larger
+    part of the current decides. Each node's wires turn
     orange as it swings up and blue as it swings down. Tube heaters glow
     once simulated and, from the moment Animate is pressed, warm up from
     cold over each tube's own warm-up time.
