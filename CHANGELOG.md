@@ -29,6 +29,14 @@ Any part from its datasheet, made whole.
   is asked for again once.
 - A rectifier tube's datasheet makes a rectifier: its drop from the curve or, when there is none, from the same tube.
 
+## [3.440.1] - 2026-12-23
+
+### Fixed
+- **Animate shows one current with one kind of dots.** Each wire chose DC or AC dots by its own node's voltage, so the two
+  sides of one resistor could differ: in the Gubin examples the feedback resistor had steady violet dots at the cathode
+  and swinging pale ones at the speaker. Wires in series, also through a two-pin part, now share the choice; where their
+  nodes disagree, the larger part of the current decides.
+
 ## [3.440.0] - 2026-12-23
 
 ### Added

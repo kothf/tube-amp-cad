@@ -3,8 +3,10 @@
    simulation's terminal currents at 120 instants, carried through the wiring as for the
    current stickers) runs as dots along it, showing only its DC or its AC, by its node's
    voltage: where the node's DC is at least its AC rms, violet dots flow steadily with the
-   DC current; elsewhere pale dots swing with the current less its DC. Ground goes by its
-   current, and a wire that carries next to none of the chosen part shows the other. Each
+   DC current; elsewhere pale dots swing with the current less its DC. Wires in series, also
+   through a part (a resistor's two sides), carry one current and show one kind of dots: where
+   their nodes disagree the current decides, as it does at ground; a run that carries next to none
+   of the chosen part shows the other. Each
    node's AC voltage tints its wires, orange swinging up, blue swinging down. The AC is scaled
    to each wire's own peak, so the microamps at a grid move as visibly as the plate's
    milliamps; brighter dots, more current.
@@ -21,7 +23,7 @@
   "use strict";
   // cad: what this part of the CAD needs from cad-app.js; returns what cad-app.js uses of it
   root.CadAnim = function (cad) {
-    const { S, buildNetlist, fmtEng, getCtx, netAvg, netDC, pinMap, sigPinCurrent, pool, render, setStatus, signalFreq, stats, topo, wireCurrents } = cad;
+    const { S, buildNetlist, compPins, fmtEng, getCtx, key, netAvg, netDC, pinMap, sigPinCurrent, pool, render, setStatus, signalFreq, stats, topo, wireCurrents } = cad;
     const REAL_S = 0.25, ANIM_DC_SPEED = 25;   // DC dots: units a second, about the AC dots' average
     // ANIM_S: how long a slowed-down cycle plays (Settings → Animate speed, 3 s unless changed)
     const animS = () => CadSettings.animSeconds();
@@ -96,19 +98,49 @@
         const xs = perFrame.map(m => m.get(w.id));
         if (xs.every(v => v !== undefined && isFinite(v))) {
           const a = acOf(xs, dcW.get(w.id)), vs = wave && stats(wave), vdc = netDC(net);
-          // DC or AC by the node's voltage (its DC against its AC rms); ground, with neither, by the current
-          a.mode = vs && vdc !== null && (Math.abs(vdc) >= 1e-3 || vs.rmsAC >= 1e-3) ? (Math.abs(vdc) >= vs.rmsAC ? "dc" : "ac") : (Math.abs(a.dc) >= a.rms ? "dc" : "ac");
-          // ...unless the wire carries next to none of that part: a filter capacitor on a DC rail passes only the ripple
-          const dcI = Math.abs(a.dc);
-          if (a.mode === "dc" && dcI < 0.05 * a.rms) a.mode = "ac"; else if (a.mode === "ac" && a.rms < 0.05 * dcI) a.mode = "dc";
-          if ((a.mode === "dc" ? dcI : a.pk) >= 1e-6) wires.set(w.id, a);
+          // DC or AC by the node's voltage (its DC against its AC rms); ground, with neither, has no say
+          a.byNode = vs && vdc !== null && (Math.abs(vdc) >= 1e-3 || vs.rmsAC >= 1e-3) ? (Math.abs(vdc) >= vs.rmsAC ? "dc" : "ac") : null;
+          a.xs = xs;
+          wires.set(w.id, a);
         }
       });
+      // one current, one kind of dots: the wires in series share the choice, also through the parts between them
+      seriesRuns(pinFrames, wires).forEach(run => {
+        const says = new Set(run.map(a => a.byNode).filter(Boolean)), big = run.reduce((m, a) => (a.rms + Math.abs(a.dc) > m.rms + Math.abs(m.dc) ? a : m)), dcI = Math.abs(big.dc);
+        // where the nodes along it disagree (a feedback resistor from a speaker to a biased cathode), or
+        // all are ground, the current itself decides. (A rectifier that does not conduct in the frames has
+        // rms = DC: its current is pulses, AC)
+        let mode = says.size === 1 ? [...says][0] : dcI > 1.02 * big.rms || (!says.size && dcI >= big.rms) ? "dc" : "ac";
+        // ...unless the run carries next to none of that part: a filter capacitor on a DC rail passes only the ripple
+        if (mode === "dc" && dcI < 0.05 * big.rms) mode = "ac"; else if (mode === "ac" && big.rms < 0.05 * dcI) mode = "dc";
+        run.forEach(a => { a.mode = mode; delete a.xs; delete a.byNode; });
+      });
+      wires.forEach((a, id) => { if ((a.mode === "dc" ? Math.abs(a.dc) : a.pk) < 1e-6) wires.delete(id); });
       // each relay's state (1 pulled in) at the frames, as the run recorded it
       const relays = new Map();
       if (F.relays) F.relays.ids.forEach((id, j) => relays.set(id, F.relays.q.map(q => q[j])));
       S.anim.data = { r, n, wires, nets, leds, eyes, lamps, nixies, vfds, meters, relays, f: signalFreq() };
       return S.anim.data;
+    }
+    // the wires grouped into runs that carry one current: wires that meet and carry the same current (within 2 % at
+    // every frame, either direction), and those at the two pins of a two-pin part
+    // (a resistor, a capacitor, a diode)
+    function seriesRuns(pinFrames, wires) {
+      const up = new Map(), find = k => { let r = k; while (up.get(r) !== r) r = up.get(r); up.set(k, r); return r; };
+      const same = (p, q) => {
+        let top = 0, d1 = 0, d2 = 0;
+        for (let j = 0; j < p.length; j++) { top = Math.max(top, Math.abs(p[j]), Math.abs(q[j])); d1 = Math.max(d1, Math.abs(p[j] - q[j])); d2 = Math.max(d2, Math.abs(p[j] + q[j])); }
+        return top >= 1e-6 && Math.min(d1, d2) <= 0.02 * top;
+      };
+      const at = new Map(), xsOf = new Map(), add = (k, xs, x, y) => { xsOf.set(k, xs); up.set(k, k); const p = key(x, y); if (!at.has(p)) at.set(p, []); at.get(p).push(k); };
+      const tie = (a, b) => { const p = find(a), q = find(b); if (p !== q && same(xsOf.get(a), xsOf.get(b))) up.set(p, q); };
+      S.wires.forEach(w => { const a = wires.get(w.id); if (a) { const k = "w:" + w.id; add(k, a.xs, w.x1, w.y1); const p = key(w.x2, w.y2); if (!at.has(p)) at.set(p, []); at.get(p).push(k); } });
+      const parts = S.comps.map(c => [c, compPins(c)]).filter(([, ps]) => ps.length === 2).map(([c, ps]) => ps.filter(p => pinFrames.every(m => m.has(c.id + ":" + p.id))).map(p => { const k = "p:" + c.id + ":" + p.id; add(k, pinFrames.map(m => m.get(c.id + ":" + p.id)), p.x, p.y); return k; }));
+      const pairs = ks => { for (let i = 0; i < ks.length; i++) for (let j = i + 1; j < ks.length; j++) tie(ks[i], ks[j]); };
+      at.forEach(pairs); parts.forEach(pairs);
+      const runs = new Map();
+      wires.forEach((a, id) => { const r = find("w:" + id); if (!runs.has(r)) runs.set(r, []); runs.get(r).push(a); });
+      return runs;
     }
     // a quantity at the animation's phase, between its frames
     const animAt = (a, phase) => { const n = a.length, f = phase * n, j = Math.floor(f) % n, u = f - Math.floor(f); return a[j] * (1 - u) + a[(j + 1) % n] * u; };
