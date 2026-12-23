@@ -12,15 +12,22 @@
   // ---------------------------------------------------------------------------
   // Engineering-notation helpers: "4.7k" <-> 4700
   // ---------------------------------------------------------------------------
-  const SI = { p: 1e-12, n: 1e-9, u: 1e-6, "µ": 1e-6, m: 1e-3, k: 1e3, K: 1e3, M: 1e6, meg: 1e6, G: 1e9 };
+  const SI = { p: 1e-12, n: 1e-9, u: 1e-6, "µ": 1e-6, "μ": 1e-6, m: 1e-3, k: 1e3, K: 1e3, M: 1e6, meg: 1e6, G: 1e9 };
+  // Russian prefixes too (10к, 0,1 мк, 4,7 нФ); г before ц or н is a unit (Гц, Гн), not giga
+  const RU_SI = { "мк": "u", "к": "k", "К": "k", "М": "M", "м": "m", "н": "n", "п": "p", "Г": "G" };
+  // the multiplier may stand for the decimal point, as on parts and European schematics: 4k7, 2M2, 4n7, 4R7.
+  // What follows the number may be its unit, nothing else: "1/0", "4.7kk" and "1.2.3" are not values (NaN),
+  // rather than quietly their first part
   function parseEng(text) {
     if (typeof text === "number") return text;
-    const s = String(text).trim().replace(",", ".").replace(/\s+/g, "");
-    const m = s.match(/^([-+]?\d*\.?\d+(?:e[-+]?\d+)?)(meg|[pnuµmkKMG])?/i);
-    if (!m) return NaN;
+    const s = String(text).trim().replace(",", ".").replace(/\u2212/g, "-").replace(/\s+/g, "").replace(/^([-+]?[\d.]+)(мк|[кКМмнпГ])(?![цн])/, (m, n, p) => n + RU_SI[p]);
+    const rkm = s.match(/^([-+]?\d+)([RrΩpnuµμkKMG])(\d+)(?![\d.])/);
+    if (rkm) return /[RrΩ]/.test(rkm[2]) ? parseFloat(`${rkm[1]}.${rkm[3]}`) : parseFloat(`${rkm[1]}.${rkm[3]}`) * SI[rkm[2]];
+    const m = s.match(/^([-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)(meg|[pnuµμmkKMG])?(.*)$/i);
+    if (!m || /^[\d.,+\-*/^(=]/.test(m[3]) || (m[2] && /^(meg|[pnuµμkKMG])$/i.test(m[3]))) return NaN;
     let v = parseFloat(m[1]);
     if (m[2]) {
-      const key = m[2].toLowerCase() === "meg" ? "meg" : (m[2] === "M" ? "M" : (m[2] === "m" ? "m" : m[2]));
+      const key = m[2].toLowerCase() === "meg" ? "meg" : m[2];
       v *= SI[key] !== undefined ? SI[key] : SI[key.toLowerCase()];
     }
     return v;
@@ -6700,7 +6707,7 @@
       pins: () => [{ id: "1", x: -30, y: 0 }, { id: "2", x: 30, y: 0 }],
       // the rating is written from 0.5 W up; smaller ones are the usual default and say nothing
       value: c => fmtEng(c.params.r, "Ω") + (+c.params.w >= 0.5 ? " " + (+c.params.w) + " W" : ""),
-      fields: [{ key: "r", label: "Resistance", unit: "Ω", kind: "eng" },
+      fields: [{ key: "r", label: "Resistance", unit: "Ω", kind: "eng", zero: true },
         { key: "w", label: "Power rating", kind: "select", options: [["", "Not specified"], ["0.125", "0.125 W"], ["0.25", "0.25 W"], ["0.5", "0.5 W"], ["1", "1 W"], ["2", "2 W"], ["3", "3 W"], ["4.5", "4.5 W"], ["5", "5 W"], ["7", "7 W"], ["7.5", "7.5 W"], ["10", "10 W"], ["12.5", "12.5 W"], ["15", "15 W"], ["20", "20 W"], ["25", "25 W"], ["50", "50 W"]] },
         { key: "body", label: "Body (power resistors)", kind: "select", wide: true,
           options: () => [["", "Usual (film or wirewound by the rating)"]].concat(Object.entries(RES_BODIES).map(([k, b]) => [k, b.kind === "cement" ? `${b.maker} ${k} cement, ${b.w} W, ${b.l} × ${b.d} mm` : `${b.maker} ${k} aluminium housed, ${b.w} W on a heat sink (${b.wAir} W in free air)`])),
@@ -12071,7 +12078,7 @@
       readout: (c, R) => {
         const v = R.vAcross("1", "2"), p = R.resistorPower(), w = +c.params.w;
         // rated: share of the rating (over 60 % runs hot: derate about 2×); unrated: flag above 1 W
-        return R.kv("Voltage (DC)", fmtEng(v, "V", 2)) + R.kv("Current (DC)", fmtEng(v / c.params.r, "A", 2))
+        return R.kv("Voltage (DC)", fmtEng(v, "V", 2)) + R.kv("Current (DC)", fmtEng(v / Math.max(c.params.r, 1e-3), "A", 2))
           + (w ? R.kv("Power (avg)", `${fmtEng(p, "W", 2)} · ${Math.round(p / w * 100)}% of ${w} W`, p > w ? "bad" : p > 0.6 * w ? "warn" : "")
                : R.kv("Power (avg)", fmtEng(p, "W", 2), p > 1 ? "warn" : ""));
       }

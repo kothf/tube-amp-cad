@@ -72,7 +72,7 @@ Chromium; every change also runs a smoke test of the main paths in WebKit
     the right, can be drawn without crossing wires. The oscilloscope mirrors
     too, so its inputs can come in from the right; its screen stays upright.
 - **Inspector (right).** Every value of the selected part: resistance
-  ("4.7k"), tube type, transformer model and tap, generator level in Vpk, Vrms
+  ("4.7k", "4k7", "4R7"; what is no number is refused), tube type, transformer model and tap, generator level in Vpk, Vrms
   or dBV. With a simulation result it adds:
   - the part's operating point: Va, Vg, Ia, Pa and gain for a tube; Vce, Ic,
     hFE and dissipation for a transistor;
@@ -289,6 +289,9 @@ Chromium; every change also runs a smoke test of the main paths in WebKit
   - The circuit is also autosaved in the browser, and File → Autosaves…
     keeps a copy every 5 minutes of editing and when the tab closes (the
     newest 60, in this browser only); Open puts one back on the sheet.
+  - A damaged or hand-edited file is refused with the reason, or opened
+    without what cannot be read; the circuit on the sheet is never lost, and
+    text from a file never runs as HTML.
   - File → Recent files lists the last 8 circuits opened or saved (and the
     examples opened), newest first; a click opens one again. Chrome and Edge
     read the file itself again; when it is gone, not allowed, or the browser

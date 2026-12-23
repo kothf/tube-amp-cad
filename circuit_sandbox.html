@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="script-src-attr 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Tube Amp CAD — Circuit Editor &amp; Simulator</title>
   <link rel="icon" type="image/png" href="favicon.png">
@@ -1357,7 +1358,7 @@
           </span>
           <span class="bom-tools" data-for="power">
             <label title="What the sweep measures: a speaker's power, or a scope channel's AC">Output <select id="pw-out" class="tol-sel"></select></label>
-            <label title="The quietest and loudest level, in dB from what the generator is set to now (every generator is scaled together)">Input <input type="number" id="pw-lo" class="tol-num" step="1"> to <input type="number" id="pw-hi" class="tol-num" step="1"> dB</label>
+            <label title="The quietest and loudest level, in dB from what the generator is set to now (every generator is scaled together)">Input <input type="number" id="pw-lo" class="tol-num" step="1"> to <input type="number" id="pw-hi" aria-label="To" class="tol-num" step="1"> dB</label>
             <label title="How many levels, evenly spaced in dB">Steps <input type="number" id="pw-steps" class="tol-num" min="2" max="60" step="1"></label>
             <button class="btn" id="btn-pw-run" title="Run the power sweep; press again to stop">▶ Run</button>
           </span>
@@ -1370,7 +1371,7 @@
           </span>
           <span class="bom-tools" data-for="rf">
             <label title="Which test: the small-signal S-parameters, or a large-signal test run on the transient (power sweep, two-tone, mixer, oscillator)">Test <select id="rf-test" class="tol-sel"></select></label>
-            <label class="rf-sp" title="The sweep's first and last frequency (100k, 10M, 2.4G…)">From <input type="text" id="rf-from" class="tol-num sw-num"> to <input type="text" id="rf-to" class="tol-num sw-num"> Hz</label>
+            <label class="rf-sp" title="The sweep's first and last frequency (100k, 10M, 2.4G…)">From <input type="text" id="rf-from" class="tol-num sw-num"> to <input type="text" id="rf-to" aria-label="To" class="tol-num sw-num"> Hz</label>
             <label class="rf-sp" title="How many frequencies in the sweep">Points <input type="number" id="rf-points" class="tol-num" min="2" max="4001" step="1"></label>
             <label class="rf-sp" title="Frequencies evenly in ratio (log) or evenly spaced (linear, for a band)"><select id="rf-scale" class="tol-sel"><option value="log">Log</option><option value="lin">Linear</option></select></label>
             <label class="rf-sp" title="What the chart shows">Show <select id="rf-view" class="tol-sel"></select></label>
@@ -1387,7 +1388,7 @@
             <label title="The part whose value is stepped">Part <select id="sw-part" class="tol-sel"></select></label>
             <label title="Which of its values">Value <select id="sw-field" class="tol-sel"></select></label>
             <span id="sw-now" class="muted"></span>
-            <label title="The first and last value (100k, 2.2u, 330…); empty: half and twice the value now">From <input type="text" id="sw-from" class="tol-num sw-num"> to <input type="text" id="sw-to" class="tol-num sw-num"></label>
+            <label title="The first and last value (100k, 2.2u, 330…); empty: half and twice the value now">From <input type="text" id="sw-from" class="tol-num sw-num"> to <input type="text" id="sw-to" aria-label="To" class="tol-num sw-num"></label>
             <label title="How many values">Steps <input type="number" id="sw-steps" class="tol-num" min="2" max="60" step="1"></label>
             <label title="Evenly spaced, or evenly in ratio (as resistor values are)"><select id="sw-log" class="tol-sel"><option value="log">Log</option><option value="lin">Linear</option></select></label>
             <button class="btn" id="btn-sw-run" title="Run the sweep; press again to stop">▶ Run</button>
@@ -1434,7 +1435,7 @@
             <select id="tr-mode" class="tol-sel" title="Transient: the circuit in time (SPICE's .tran). DC sweep: its operating point as one value is stepped, a supply's voltage, a part's value or the temperature (SPICE's .dc)"><option value="tran">Transient</option><option value="dc">DC sweep</option></select>
             <span class="dc-only" hidden><select id="tr-dc-part" class="tol-sel" title="What to sweep: a part's value (its first numeric field to begin with, such as a supply's voltage) or the temperature of every transistor"></select> <select id="tr-dc-field" class="tol-sel" title="Which of the part's values to sweep"></select>
             <label title="The first value of the sweep (empty: zero, or the field's lowest)">From <input type="text" id="tr-dc-from" class="tol-num sw-num" placeholder="auto"></label>
-            <label title="The last value of the sweep (empty: twice the part's value, or the field's highest)">To <input type="text" id="tr-dc-to" class="tol-num sw-num" placeholder="auto"></label>
+            <label title="The last value of the sweep (empty: twice the part's value, or the field's highest)">To <input type="text" id="tr-dc-to" aria-label="To" class="tol-num sw-num" placeholder="auto"></label>
             <label title="How many values, from 2 to 1001">Points <input type="text" id="tr-dc-steps" class="tol-num sw-num"></label>
             <label title="Space the values evenly in ratio (log) instead of evenly"><input type="checkbox" id="tr-dc-log"> Log</label></span>
             <span class="tr-only"><label title="How long the run lasts, from switch-on (10m, 2.5, 500u…)">Stop <input type="text" id="tr-stop" class="tol-num sw-num"> s</label>
@@ -1579,19 +1580,19 @@
         <div class="set-head">Animations</div>
         <label class="set-row" title="On: the parts come alive from the simulation. Off: every part is drawn plain, as on paper"><input type="checkbox" id="set-animations"><span><b>Part animations</b><small>LEDs, neon lamps and gas tubes light up, lamps and tube heaters glow, anodes glow red-hot, magic eyes and nixies light, meter needles move and relays pull in, from the simulation. Off: every part is drawn plain, as on paper. The simulation and its numbers are the same either way, and ∿ Animate still runs the current along the wires.</small></span></label>
         <div class="new-form set-form">
-          <span title="How long ∿ Animate takes to play one cycle of a fast signal (audio, mains), slowed down so it can be followed. A cycle of a quarter second or more (a slow 555) plays in real time">Animate speed</span><select id="set-anim-s"></select>
+          <span title="How long ∿ Animate takes to play one cycle of a fast signal (audio, mains), slowed down so it can be followed. A cycle of a quarter second or more (a slow 555) plays in real time">Animate speed</span><select id="set-anim-s" aria-label="Animate speed"></select>
         </div>
         <div class="set-head">Simulation</div>
         <div class="new-form set-form">
-          <span title="How long a Live run (after each edit) may take before it stops and asks for ▶ Simulate. Longer lets Live keep up with big circuits; shorter keeps editing quick. ▶ Simulate itself runs up to 2 minutes">Live time limit</span><select id="set-live-s"></select>
+          <span title="How long a Live run (after each edit) may take before it stops and asks for ▶ Simulate. Longer lets Live keep up with big circuits; shorter keeps editing quick. ▶ Simulate itself runs up to 2 minutes">Live time limit</span><select id="set-live-s" aria-label="Live time limit"></select>
         </div>
         <label class="set-row" title="What an Arduino board runs in the simulation when nothing else is chosen for it in the Code tab (Simulation runs)"><input type="checkbox" id="set-mcu-exact"><span><b>Arduino boards run their built program</b><small>On: a UNO R3, Nano, Pro Mini, Mega 2560, Leonardo, Micro or a bare ATmega328P or ATtiny85 runs the program the compiler builds from its sketch, in an AVR emulator, as the real chip does. Off: the app reads the sketch itself (the interpreter), which is quicker and less exact. Each board can be set its own way in the Code tab; a board with no program built yet runs its sketch in the interpreter.</small></span></label>
         <div class="set-head">New circuits</div>
         <div class="new-form set-form">
           <span title="Written in the title block's Created by of every new circuit and sheet">Created by</span><input type="text" id="set-author" placeholder="e.g. A. Dumchin" spellcheck="false">
           <span title="Written in the title block's Legal owner of every new circuit and sheet">Legal owner</span><input type="text" id="set-owner" placeholder="e.g. your company" spellcheck="false">
-          <span title="The drawing frame File ▾ → New offers first">Sheet</span><span class="set-pair"><select id="set-size"></select><select id="set-orient"><option value="landscape">Landscape</option><option value="portrait">Portrait</option></select></span>
-          <span title="The voltage and frequency a new AC mains part gets, the frequency of a new generic power transformer and the primary tap of a new Hammond transformer. Parts already placed keep theirs">Mains</span><select id="set-mains"></select>
+          <span title="The drawing frame File ▾ → New offers first">Sheet</span><span class="set-pair"><select id="set-size" aria-label="Sheet"></select><select id="set-orient" aria-label="Orientation"><option value="landscape">Landscape</option><option value="portrait">Portrait</option></select></span>
+          <span title="The voltage and frequency a new AC mains part gets, the frequency of a new generic power transformer and the primary tap of a new Hammond transformer. Parts already placed keep theirs">Mains</span><select id="set-mains" aria-label="Mains"></select>
         </div>
         <div class="set-head">Start-up and view</div>
         <div class="new-form set-form">
@@ -1612,7 +1613,7 @@
         <label class="set-row" title="On: the AI features get the app's design knowledge (tube, transistor, op-amp, power-supply, logic and board-layout rules) with each question. Off: shorter, cheaper prompts"><input type="checkbox" id="set-ai-knowledge"><span><b>Design knowledge in AI prompts</b><small>Design from a description, Edit by command, Fix the checks, Design review, Build and power-up guide, Substitutes, Find a fault, Voicing and the assistant get the design rules of the circuit's kinds (ratings margins, bias, supplies, feedback and stability, grounding and board layout) in their prompts. The AI designs closer to what a careful builder would; each question costs a few thousand tokens more.</small></span></label>
         <label class="set-row" title="On: each circuit you save teaches the AI's drawing how you draw stages (where the load, cathode or emitter parts and grid or base parts go round each tube, transistor or op-amp). Kept in this browser only"><input type="checkbox" id="set-learn-drawing"><span><b>Learn my drawing style</b><small>The AI draws each stage the way a hand-drawn stage of the same tube, transistor or IC is drawn: the examples, ten redrawn published circuits, and every circuit you save while this is on. <span id="set-learn-count"></span> <button class="btn" id="btn-set-forget" type="button" title="Forget the stages learned from your circuits (the built-in ones stay)">Forget mine</button></small></span></label>
         <div class="new-form set-form">
-          <span title="How long one instrument run the AI assistant starts (the power-on run, a tolerance run, a long transient…) may take. At the limit the run stops, the readings it has so far go back to the assistant and it answers with them">AI instrument runs</span><select id="set-ai-tool-s"></select>
+          <span title="How long one instrument run the AI assistant starts (the power-on run, a tolerance run, a long transient…) may take. At the limit the run stops, the readings it has so far go back to the assistant and it answers with them">AI instrument runs</span><select id="set-ai-tool-s" aria-label="AI instrument runs"></select>
         </div>
         <div class="set-head">Keys</div>
         <div class="new-form set-form">
@@ -1631,8 +1632,8 @@
       <div class="insp-title">DigiKey API key</div>
       <p class="insp-help">Look up asks DigiKey's product database for a part's package, body size, height and lead spacing, and its price breaks for the BOM's prices and the order file. It needs your own free key: sign in at <a href="https://developer.digikey.com/" target="_blank" rel="noopener">developer.digikey.com</a>, create an organisation and a production app with <b>Product Information V4</b>, and copy its Client ID and Client Secret here (1,000 look-ups a day). They stay in this browser only; the circuit file keeps what was found, not the key.</p>
       <form class="new-form key-form" autocomplete="off">
-        <span>Client ID</span><input type="text" id="dk-id" spellcheck="false" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other">
-        <span>Client Secret</span><input type="password" id="dk-secret" spellcheck="false" autocomplete="new-password" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other">
+        <span>Client ID</span><input type="text" id="dk-id" aria-label="Client ID" spellcheck="false" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other">
+        <span>Client Secret</span><input type="password" id="dk-secret" aria-label="Client Secret" spellcheck="false" autocomplete="new-password" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other">
         <span>Prices in</span><select id="dk-cur" title="The currency DigiKey quotes the BOM's prices in (from its site for that currency); Look up all again after a change"><option>USD</option><option>EUR</option><option>GBP</option><option>CAD</option><option>AUD</option><option>CHF</option><option>SEK</option><option>PLN</option><option>JPY</option><option>CNY</option></select>
       </form>
       <div class="modal-actions">
@@ -1674,7 +1675,7 @@
       <div class="insp-title">Mouser API key</div>
       <p class="insp-help">Find part numbers asks Mouser for its own number, stock and price of each line's part. It needs your own free key: sign in at <a href="https://www.mouser.com/api-hub/" target="_blank" rel="noopener">mouser.com/api-hub</a>, ask for a <b>Search API</b> key and paste it here (30 searches a minute, 1,000 a day). It stays in this browser only; the circuit file keeps what was found, not the key. Leave it empty to stop searching Mouser.</p>
       <form class="new-form key-form" autocomplete="off">
-        <span>Search API key</span><input type="password" id="mo-key" spellcheck="false" autocomplete="new-password" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other">
+        <span>Search API key</span><input type="password" id="mo-key" aria-label="Search API key" spellcheck="false" autocomplete="new-password" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other">
       </form>
       <div class="modal-actions">
         <button class="btn" id="btn-mo-cancel">Cancel</button>
@@ -1691,9 +1692,9 @@
       </div>
       <form class="new-form ai-form key-form" autocomplete="off">
         <span class="ai-compat" hidden>Base URL</span><span class="ai-keyrow ai-compat" hidden><input type="text" id="ai-base" list="ai-services" spellcheck="false" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" placeholder="https://openrouter.ai/api/v1" title="The address of the service's OpenAI-compatible API, usually ending in /v1. Pick a known service from the list or type any address"><datalist id="ai-services"></datalist></span>
-        <span>API key</span><span class="ai-keyrow"><input type="password" id="ai-key" spellcheck="false" autocomplete="new-password" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other"><label title="Show the key"><input type="checkbox" id="ai-show-key"> show</label></span>
+        <span>API key</span><span class="ai-keyrow"><input type="password" id="ai-key" aria-label="API key" spellcheck="false" autocomplete="new-password" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other"><label title="Show the key"><input type="checkbox" id="ai-show-key"> show</label></span>
         <a id="ai-key-link" class="ai-keylink" href="#" target="_blank" rel="noopener">Get a key ↗</a>
-        <span>Model</span><span class="ai-keyrow"><input type="text" id="ai-model" list="ai-models" spellcheck="false" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other"><datalist id="ai-models"></datalist><button type="button" class="btn" id="btn-ai-list" title="Ask the provider which models this key can use">Load list</button></span>
+        <span>Model</span><span class="ai-keyrow"><input type="text" id="ai-model" aria-label="Model" list="ai-models" spellcheck="false" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other"><datalist id="ai-models"></datalist><button type="button" class="btn" id="btn-ai-list" title="Ask the provider which models this key can use">Load list</button></span>
       </form>
       <p class="insp-help ai-compat" id="ai-compat-note" hidden>Any service with an OpenAI-compatible API (Chat Completions). Every AI feature works with it; a strong model gives the best designs, and Design from a description, Schematic from a picture and the datasheet readers need one that writes long JSON answers (pictures and PDFs need a model that reads them). A model on your computer needs no key, but its server must allow this page: in Ollama set OLLAMA_ORIGINS to this site's address, in LM Studio switch on Enable CORS. See the manual.</p>
       <p class="insp-help" id="ai-test-out"></p>
@@ -1738,7 +1739,7 @@
       <div class="insp-title">Schematic from a picture</div>
       <p class="insp-help">A photo or scan of a schematic: a magazine page, a hand drawing, a forum post, a PDF. The AI reads every part, value and connection, the CAD draws it on a new sheet and simulates it, and the values it was unsure of are listed beside the picture for you to check. It replaces the circuit on the sheet (Ctrl+Z brings it back). The picture goes to your AI provider; uses your AI key.</p>
       <div class="new-form">
-        <span>Picture</span><input type="file" id="pic-file" accept="image/*,application/pdf,.pdf">
+        <span>Picture</span><input type="file" id="pic-file" aria-label="Picture" accept="image/*,application/pdf,.pdf">
         <span></span><span class="insp-help" id="pic-name"></span>
         <span>Notes</span><input type="text" id="pic-notes" placeholder="optional: e.g. the supply is 250 V; V1 is a 6N2P">
       </div>
@@ -1770,7 +1771,7 @@
       <div class="insp-title">Tube from a datasheet</div>
       <p class="insp-help">Pick a tube's datasheet (PDF). The AI reads its ratings, heater, pinout and points along the plate curves; a Koren model is fitted to the points and shown against them. Review it in the AI tab, then add the tube to the library. The PDF goes to your AI provider; uses your AI key.</p>
       <div class="new-form">
-        <span>Datasheet</span><input type="file" id="sheet-file" accept="application/pdf,.pdf">
+        <span>Datasheet</span><input type="file" id="sheet-file" aria-label="Datasheet" accept="application/pdf,.pdf">
         <span>Tube name</span><input type="text" id="sheet-name" placeholder="optional: as in the datasheet">
       </div>
       <div class="modal-actions">
@@ -1800,7 +1801,7 @@
       <div class="insp-title">Transistor or diode from a datasheet</div>
       <p class="insp-help">Pick the datasheet of a bipolar transistor, a MOSFET, a JFET, a diode or a zener (a PDF, or a picture of its pages). The AI reads its pins, ratings and points along its typical curves; a SPICE model is fitted to them and shown against the points. Review it in the AI tab, then place it on the sheet. The file goes to your AI provider; uses your AI key.</p>
       <div class="new-form">
-        <span>Datasheet</span><input type="file" id="semi-file" accept="application/pdf,.pdf,image/*">
+        <span>Datasheet</span><input type="file" id="semi-file" aria-label="Datasheet" accept="application/pdf,.pdf,image/*">
         <span>Part number</span><input type="text" id="semi-name" placeholder="optional: when the datasheet covers several">
       </div>
       <div class="modal-actions">
@@ -2045,7 +2046,7 @@
     <div class="modal-box">
       <div class="insp-title">SPICE netlist (LTspice)</div>
       <div class="bom-empty tol-note" id="spice-note" role="status" hidden></div>
-      <textarea id="spice-text" spellcheck="false" readonly></textarea>
+      <textarea id="spice-text" aria-label="SPICE netlist" spellcheck="false" readonly></textarea>
       <div class="modal-actions">
         <button class="btn" id="btn-spice-copy">Copy</button>
         <button class="btn" id="btn-spice-download">Download .cir</button>

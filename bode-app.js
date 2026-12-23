@@ -247,7 +247,7 @@
     renderMarks();
     if (T.loop) { $("foot").innerHTML = `Loop broken at <b>${esc(L.label || L.at)}</b>${L.reverse ? " (other end)" : ""} · ${f.length} frequencies in ${L.elapsedMs} ms${L.averaged ? " · supply at its averaged steady state" : ""}`; return; }
     const ac = I.ac;
-    $("foot").innerHTML = `Driven by <b>${(ac.gens.find(g => g.id === ac.gen) || {}).label || "?"}</b> at 1 V · ${f.length} frequencies in ${ac.elapsedMs} ms${ac.averaged ? " · supply at its averaged steady state" : ""}`;
+    $("foot").innerHTML = `Driven by <b>${esc((ac.gens.find(g => g.id === ac.gen) || {}).label || "?")}</b> at 1 V · ${f.length} frequencies in ${ac.elapsedMs} ms${ac.averaged ? " · supply at its averaged steady state" : ""}`;
   }
 
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);

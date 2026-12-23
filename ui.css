@@ -41,3 +41,6 @@ html, body { height: 100%; margin: 0; }
 a.btn.ib { display: inline-flex; align-items: center; }
 /* a narrower window: the switch by its icons (each button's title names it) */
 @media (max-width: 1240px) { .doc-switch .ds-lbl { display: none; } .doc-switch .btn { padding-left: 8px; padding-right: 8px; } }
+
+/* a dialog takes the focus itself when it opens (ui-kit.js): the keys go to it, no field is marked */
+.modal > [tabindex="-1"]:focus { outline: none; }

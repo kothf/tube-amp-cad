@@ -118,9 +118,9 @@
     // average power in a resistor: from the steady-state waveform when there is one, else DC
     function resistorPower(c) {
       const wa = waveOf(c, "1"), wb = waveOf(c, "2");
-      if (wa && wb) { let s = 0; for (let i = 0; i < wa.length; i++) { const v = wa[i] - wb[i]; s += v * v; } return s / wa.length / c.params.r; }
+      if (wa && wb) { let s = 0; for (let i = 0; i < wa.length; i++) { const v = wa[i] - wb[i]; s += v * v; } return s / wa.length / Math.max(c.params.r, 1e-3); }
       const va = netDC(pinNetOf(c, "1")), vb = netDC(pinNetOf(c, "2"));
-      return va === null || vb === null ? null : (va - vb) * (va - vb) / c.params.r;
+      return va === null || vb === null ? null : (va - vb) * (va - vb) / Math.max(c.params.r, 1e-3);
     }
     function waveOf(c, pid) {
       const n = pinNetOf(c, pid), r = S.sim.result;

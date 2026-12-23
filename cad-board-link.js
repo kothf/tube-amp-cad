@@ -107,7 +107,7 @@
         if (S.board) localStorage.setItem(BOARD_KEY, JSON.stringify(S.board)); else localStorage.removeItem(BOARD_KEY);
         localStorage.setItem(OWNER_KEY, stamp());
         // another tab wrote the stored circuit last: this tab's circuit goes with its board
-        if (localStorage.getItem(CIRCUIT_OWNER_KEY) !== stamp() && storeCircuit) { storeCircuit(); localStorage.setItem(CIRCUIT_OWNER_KEY, stamp()); }
+        if (localStorage.getItem(CIRCUIT_OWNER_KEY) !== stamp() && storeCircuit) { storeCircuit(); localStorage.setItem(CIRCUIT_OWNER_KEY, stamp()); stored = true; }
       } catch (e) {}
       showFile();
     }
@@ -115,10 +115,13 @@
     // (or another doc) wrote the stored board last
     function circuitStored() {
       try {
-        localStorage.setItem(CIRCUIT_OWNER_KEY, stamp());
+        localStorage.setItem(CIRCUIT_OWNER_KEY, stamp()); stored = true;
         if (localStorage.getItem(OWNER_KEY) !== stamp()) keepBoard(S.board);
       } catch (e) {}
     }
+    // did another tab store its circuit after this one had stored its own? (a tab that only looks has none to keep)
+    let stored = false;
+    function outStored() { const o = localStorage.getItem(CIRCUIT_OWNER_KEY); return stored && !!o && o.split(":")[0] !== cadId(); }
     // after a reload: the stored board, if it was stored with the stored circuit
     function restoreBoard() {
       try {
@@ -173,6 +176,6 @@
       probeSig = selSig();
       updateInspector(); render();
     }
-    return { BOARD_KEY, boardNetlist, cadId, circuitStored, fromBoard, restoreBoard, isBoardTab, keepBoard, probeBoard, scheduleBoardNetlist, selectFromBoard, selectNetFromBoard, sendBoardNetlist, setBoardTab, showBoard, storeBoard };
+    return { BOARD_KEY, boardNetlist, cadId, circuitStored, outStored, fromBoard, restoreBoard, isBoardTab, keepBoard, probeBoard, scheduleBoardNetlist, selectFromBoard, selectNetFromBoard, sendBoardNetlist, setBoardTab, showBoard, storeBoard };
   };
 })(window);

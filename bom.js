@@ -446,7 +446,9 @@
   // something the shop can find: its own number (DigiKey's, Mouser's, LCSC's C number), else the
   // maker's part number; each file carries only that shop's own number. The rest are named in left.
   const norm = s => String(s || "").toUpperCase().replace(/[\s\-./_,()]+/g, "");
-  const csvq = s => { s = String(s === undefined || s === null ? "" : s); return /[",\r\n]/.test(s) || /^\s|\s$/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  // a cell starting like a formula (a part number typed "=…" or "@…") is text to a spreadsheet, not something to run
+  const plainCell = s => (/^[=@\t\r]/.test(s) ? "'" + s : s);
+  const csvq = s => { s = plainCell(String(s === undefined || s === null ? "" : s)); return /[",\r\n]/.test(s) || /^\s|\s$/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   function toOrderCsv(bom, shop) {
     const lines = [], left = [], other = [], me = shop === "lcsc" ? "lcsc" : shop === "mouser" ? "mouser" : "dk";
     bom.rows.forEach(r => {
@@ -497,7 +499,8 @@
   }
 
   function toCsv(bom) {
-    const q = s => (/[",\r\n]/.test(s) || /^\s|\s$/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s);
+    const q = v => q0(plainCell(v));
+    const q0 = s => (/[",\r\n]/.test(s) || /^\s|\s$/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s);
     const out = [COLUMNS.map(c => q(c.title)).join(",")];
     bom.rows.forEach(r => out.push(COLUMNS.map(c => q(cell(r, c.key))).join(",")));
     if (totalLine(bom)) out.push(COLUMNS.map(c => (c.key === "desc" ? q(totalLine(bom)) : c.key === "total" ? q(totals(bom.rows).text) : "")).join(","));

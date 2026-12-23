@@ -174,7 +174,11 @@
   function cornerHoles(o, d, inset) { return [[inset, inset], [o.w - inset, inset], [inset, o.h - inset], [o.w - inset, o.h - inset]].map(([x, y]) => ({ x, y, d })); }
 
   // a shape that is no list of loops of [x, y, bulge] is dropped (the board is then its rectangle)
-  function cleanOutline(o) {
+  const MAX_BOARD = 2000;   // mm: well past any panel; a larger one is a typing error, and its pours would not fit in memory
+  function cleanOutline(o, d) {
+    // a damaged file: a size that is no size becomes the new board's
+    ["w", "h"].forEach(k => { if (!(o[k] > 0 && o[k] <= MAX_BOARD)) o[k] = d[k]; });
+    if (!(o.r >= 0 && o.r <= MAX_BOARD)) o.r = d.r;
     if (o.shape === undefined) return o;
     const ok = Array.isArray(o.shape) && o.shape.length && o.shape.every(l => Array.isArray(l) && l.length >= 2 && l.every(p => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]) && (p[2] === undefined || Number.isFinite(p[2]))));
     if (ok) return o;
@@ -194,23 +198,33 @@
       ...(Array.isArray(st.diel) && st.diel.length === layers - 1 && st.diel.every(v => +v > 0) ? { diel: st.diel.map(Number) } : { diel: undefined }),
       ...(st.er > 0 ? { er: +st.er } : {}) };
   }
+  // what a damaged or hand-edited file may hold in place of a part, a track, a via …: the board drops
+  // it (a dropped part shows as one the schematic has and the board lacks: Update from schematic puts it back)
+  const fin = Number.isFinite, isPt = p => Array.isArray(p) && fin(p[0]) && fin(p[1]), atPt = o => !!o && fin(o.x) && fin(o.y);
+  const sizeOk = v => v === undefined || v === null || (fin(v) && v > 0);
+  const okPart = p => atPt(p) && typeof p.fp === "string";
+  const okTrack = t => !!t && Array.isArray(t.pts) && t.pts.length >= 2 && t.pts.every(isPt) && sizeOk(t.w) && ALLCU.includes(t.layer);
+  const okZone = z => !!z && ALLCU.includes(z.layer) && (z.pts === null || z.pts === undefined || (Array.isArray(z.pts) && z.pts.length >= 3 && z.pts.every(isPt)));
   function normaliseBoard(b) {
     const d = newBoard();
-    if (!b || typeof b !== "object") return d;
+    if (!b || typeof b !== "object" || Array.isArray(b)) return d;
     registerFootprints(b);
+    const list = (k, ok) => (Array.isArray(b[k]) ? b[k].filter(ok) : []);
+    // the numbers of the rules: one that is no number (null, text) is the default's
+    const nums = { ...(b.rules || {}) }; Object.keys(d.rules).forEach(k => { if (typeof d.rules[k] === "number" && !(fin(nums[k]) && nums[k] >= 0)) delete nums[k]; });
     return {
       ...d, ...b,
-      outline: cleanOutline({ ...d.outline, ...(b.outline || {}) }),
+      outline: cleanOutline({ ...d.outline, ...(b.outline || {}) }, d.outline),
       stackup: normaliseStackup({ ...d.stackup, ...(b.stackup || {}) }),
       sheet: { ...d.sheet, ...(b.sheet || {}) },
-      rules: normaliseRules({ ...d.rules, ...(b.rules || {}), netClass: { ...((b.rules || {}).netClass || {}) }, checks: { ...d.rules.checks, ...((b.rules || {}).checks || {}) } }),
-      holes: Array.isArray(b.holes) ? b.holes : [],
-      texts: Array.isArray(b.texts) ? b.texts : [],
-      zones: Array.isArray(b.zones) ? b.zones.filter(z => z && ALLCU.includes(z.layer)) : [],
-      keepouts: Array.isArray(b.keepouts) ? b.keepouts.filter(k => k && Array.isArray(k.pts) && k.pts.length >= 3).map(k => (k.rule ? { ...k, tracks: false, vias: false, pour: false, parts: false } : k)).map(allLayers) : [],
-      parts: b.parts && typeof b.parts === "object" ? b.parts : {},
-      tracks: Array.isArray(b.tracks) ? b.tracks.filter(t => t && Array.isArray(t.pts) && t.pts.length >= 2 && ALLCU.includes(t.layer)) : [],
-      vias: Array.isArray(b.vias) ? b.vias : []
+      rules: normaliseRules({ ...d.rules, ...nums, netClass: { ...((b.rules || {}).netClass || {}) }, checks: { ...d.rules.checks, ...((b.rules || {}).checks || {}) } }),
+      holes: list("holes", h => atPt(h) && fin(h.d) && h.d > 0),
+      texts: list("texts", t => atPt(t) && typeof t.text === "string" && sizeOk(t.size)),
+      zones: list("zones", okZone),
+      keepouts: Array.isArray(b.keepouts) ? b.keepouts.filter(k => k && Array.isArray(k.pts) && k.pts.length >= 3 && k.pts.every(isPt)).map(k => (k.rule ? { ...k, tracks: false, vias: false, pour: false, parts: false } : k)).map(allLayers) : [],
+      parts: Object.fromEntries(Object.entries(b.parts && typeof b.parts === "object" ? b.parts : {}).filter(([, p]) => okPart(p))),
+      tracks: list("tracks", okTrack),
+      vias: list("vias", v => atPt(v) && sizeOk(v.drill) && sizeOk(v.pad))
     };
   }
 
@@ -3438,5 +3452,5 @@
     return { need, toChassis, ranges, table };
   }
 
-  root.BoardCore = { NECK_LEN, neckWidths, neckPad, heatsinkOf, sinkBox, canLift, liftOf, itemBoxes, boxSep, segWithin, registerFootprints, isCustom, gcFlange: flangeOutline, gcBoard, segBox, segItem, itemGap: gap, canStand, axialStand, mountedName, partFootprint, socketPads, underSocket, holeRing, npHoles, padCapsule, hotWhy, boxPoly, FPDATA: { BRIDGE_PINS, FUSES, AXIAL, BOX, ECAP_AXIAL, SNAPIN, POTS, SOCKETS, EI, XF, CHIPS, SMD_DIODES, SMD_ECAP, TABBED }, currentWidth, netCurrents, fmtA, partBox, partSilk, segInPoly, polyHitsPoly, koLayers, entryGap, anchoredOk, RES, GLYPHS, strokeText, fillZones, zonePoly, outlinePoly, rasterise, pip, flashOf, segSeg, teardrops, groundGroups, RETURNS, migrateNetNames, withHeaters, isHeaterNet, ipcClearance, IPC, netRanges, clearanceRules, DOC_VERSION, LAYERS, COPPER, SOCKETS, PINOUT, newBoard, normaliseBoard, normaliseStackup, defaultRules, normaliseRules, ALLCU, LAYER_COUNTS, copperOf, innerOf, isPlane, routeLayers, layerName, CLASSES, classNames, userClasses, pairKey, netClassOf, classRule, netRule, pairOf, ruleAreas, areasOf, netTable, edgeDist, cornerHoles, arrange, footprint, fpOptions, applyPartNumbers, smdOptions, isSmd, onSide, physicalParts, padMap, sync, place, model, connectivity, drc, hvNets, segDist, isOffboard };
+  root.BoardCore = { MAX_BOARD, NECK_LEN, neckWidths, neckPad, heatsinkOf, sinkBox, canLift, liftOf, itemBoxes, boxSep, segWithin, registerFootprints, isCustom, gcFlange: flangeOutline, gcBoard, segBox, segItem, itemGap: gap, canStand, axialStand, mountedName, partFootprint, socketPads, underSocket, holeRing, npHoles, padCapsule, hotWhy, boxPoly, FPDATA: { BRIDGE_PINS, FUSES, AXIAL, BOX, ECAP_AXIAL, SNAPIN, POTS, SOCKETS, EI, XF, CHIPS, SMD_DIODES, SMD_ECAP, TABBED }, currentWidth, netCurrents, fmtA, partBox, partSilk, segInPoly, polyHitsPoly, koLayers, entryGap, anchoredOk, RES, GLYPHS, strokeText, fillZones, zonePoly, outlinePoly, rasterise, pip, flashOf, segSeg, teardrops, groundGroups, RETURNS, migrateNetNames, withHeaters, isHeaterNet, ipcClearance, IPC, netRanges, clearanceRules, DOC_VERSION, LAYERS, COPPER, SOCKETS, PINOUT, newBoard, normaliseBoard, normaliseStackup, defaultRules, normaliseRules, ALLCU, LAYER_COUNTS, copperOf, innerOf, isPlane, routeLayers, layerName, CLASSES, classNames, userClasses, pairKey, netClassOf, classRule, netRule, pairOf, ruleAreas, areasOf, netTable, edgeDist, cornerHoles, arrange, footprint, fpOptions, applyPartNumbers, smdOptions, isSmd, onSide, physicalParts, padMap, sync, place, model, connectivity, drc, hvNets, segDist, isOffboard };
 })(typeof window !== "undefined" ? window : globalThis);

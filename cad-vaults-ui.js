@@ -38,7 +38,7 @@
     const ask = host.confirm || (t => Promise.resolve(root.confirm(t)));
     let busy = false;
     // The ZIP input lives outside the redrawn part, so a redraw (after Back up, say) never swaps it while a file is being picked.
-    el.innerHTML = '<div class="vaults-body"></div><input type="file" class="vault-zip" accept=".zip,application/zip" hidden>';
+    el.innerHTML = '<div class="vaults-body"></div><input type="file" class="vault-zip" aria-label="ZIP file" accept=".zip,application/zip" hidden>';
     const body = el.querySelector(".vaults-body"), zipIn = el.querySelector(".vault-zip");
 
     async function draw() {

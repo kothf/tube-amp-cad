@@ -13,7 +13,9 @@
      unless anyCtrl. The first command, in the order added, whose key matches and whose when()
      allows it runs. inInputs: also while typing in a field (F1). inControls: also while a list,
      tick box or slider has the focus, where the key has no text to act on (Ctrl+Z after picking a
-     Listen source). prevent: preventDefault().
+     Listen source). prevent: preventDefault(). cmds.modal = () => true while a dialog is open:
+     then only the commands with inModal (true, or a function saying so) run, so a key meant for
+     the dialog never edits the circuit behind it.
      cmds.key(e) handles a keydown (true when a command ran); cmds.bind(el or id, cmdId) runs a
      command on click. A command with check() is an on/off setting: after any command runs (or on
      cmds.sync()) the elements bound to it get the "active" class while check() is true, which
@@ -21,6 +23,10 @@
      commands' help texts, so it cannot drift from the shortcuts; cmds.menuItems(host, ids) fills
      a menu with commands (icon, label, key).
    UiKit.contextMenu(items, x, y, title): a right-click menu (UiKit.closeContextMenu() closes it).
+   Dialogs (.modal, shown by clearing hidden) are looked after by themselves: each one is named
+     to assistive technology by its title, takes the keyboard focus when it opens without giving
+     it to a field, keeps Tab inside, and hands the focus back when it closes to the button that
+     opened it, if that was done from the keyboard.
    UiKit.noAutofill(el): keeps browser password managers and form fillers out of a field. The
      app has no logins, yet a saved site login (Vivaldi/Chrome put "admin" in the parts search)
      lands in any text box that looks like a user name. Every text, search and number field gets
@@ -88,6 +94,7 @@
         const pick = (shiftExact, alt) => list.find(c => (!typing || c.inInputs || (control && c.inControls)) && c.parsed.some(k => !!k.alt === alt && (c.anyCtrl || k.ctrl === ctrl) && hit(k, shiftExact)) && (!c.when || c.when()));
         const c = (e.altKey && (pick(true, true) || (e.shiftKey ? pick(false, true) : null))) || pick(true, false) || (e.shiftKey ? pick(false, false) : null);
         if (!c) return false;
+        if (api.modal && api.modal() && !(typeof c.inModal === "function" ? c.inModal() : c.inModal)) { if (c.prevent) e.preventDefault(); return true; }
         c.run(e);
         if (c.prevent) e.preventDefault();
         api.sync();
@@ -167,7 +174,51 @@
     noAutofill(node);
     if (node.querySelectorAll) for (const el of node.querySelectorAll("input")) noAutofill(el);
   }
+  // ---- dialogs ----
+  let dialogNo = 0, byKey = false, outside = null;   // the last input was a key; the last focused element outside every dialog
+  function nameDialog(m) {
+    if (m.dataset.dlg || m.matches("[role=dialog]") || m.querySelector("[role=dialog]")) return;
+    m.dataset.dlg = "1"; m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true");
+    const t = m.querySelector(".insp-title, .modal-title, h1, h2, h3"); if (!t || m.hasAttribute("aria-label")) return;
+    if (!t.id) t.id = "dlg-title-" + (++dialogNo);
+    m.setAttribute("aria-labelledby", t.id);
+  }
+  const stops = m => [...m.querySelectorAll("button, input, select, textarea, a[href], [tabindex]")].filter(x => !x.disabled && x.tabIndex >= 0 && x.offsetWidth + x.offsetHeight > 0);
+  function dialogShown(m) {
+    if (m.contains(document.activeElement)) return;
+    const box = m.firstElementChild; if (!box) return;
+    if (!box.hasAttribute("tabindex")) box.tabIndex = -1;
+    box.focus({ preventScroll: true });
+  }
+  function dialogClosed(m) {
+    const a = document.activeElement;
+    if (a && a !== document.body && !m.contains(a)) return;   // the focus went on already
+    if (!byKey || !outside || !outside.isConnected) return;
+    const el = outside.offsetWidth ? outside : outside.closest(".menu") && outside.closest(".menu").querySelector(":scope > .btn");
+    if (el && el.offsetWidth) el.focus({ preventScroll: true });
+  }
+  function dialogs() {
+    const seen = new WeakMap(), look = m => { const on = !m.hidden, was = seen.get(m); seen.set(m, on); if (on === was) return; if (on) { nameDialog(m); dialogShown(m); } else if (was) dialogClosed(m); };
+    document.querySelectorAll(".modal").forEach(m => { nameDialog(m); look(m); });
+    new MutationObserver(list => {
+      for (const r of list) {
+        if (r.type === "attributes") { if (r.target.classList.contains("modal")) look(r.target); }
+        else for (const n of r.addedNodes) if (n.nodeType === 1 && n.classList.contains("modal")) look(n);
+      }
+    }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["hidden"] });
+    document.addEventListener("focusin", e => { if (!e.target.closest(".modal")) outside = e.target; });
+    document.addEventListener("pointerdown", () => { byKey = false; }, true);
+    document.addEventListener("keydown", e => {
+      byKey = true;
+      if (e.key !== "Tab") return;
+      const m = [...document.querySelectorAll(".modal")].reverse().find(q => !q.hidden); if (!m) return;
+      const s = stops(m); if (!s.length) return;
+      const a = document.activeElement, i = s.indexOf(a);
+      if (e.shiftKey ? i <= 0 : i === s.length - 1 || !m.contains(a)) { e.preventDefault(); s[e.shiftKey ? s.length - 1 : 0].focus(); }
+    }, true);
+  }
   if (typeof document !== "undefined") {
+    if (document.body && document.readyState !== "loading") dialogs(); else document.addEventListener("DOMContentLoaded", dialogs);
     const sweep = () => {
       noAutofillIn(document.body);
       new MutationObserver(list => { for (const m of list) for (const n of m.addedNodes) noAutofillIn(n); })

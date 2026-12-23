@@ -1272,7 +1272,7 @@
     S.view.ox = sx - (sx - S.view.ox) * f; S.view.oy = sy - (sy - S.view.oy) * f; S.view.scale = s;
     render();
   }
-  const MODALS = ["help-modal", "rules-modal", "setup-modal", "print-modal", "imp-modal", "panel-modal"];
+  const openModal = () => [...document.querySelectorAll(".modal")].reverse().find(m => !m.hidden);
   function highlightNet(n) { S.netHL = n === null || n === undefined || n === S.netHL ? null : n; S.netFromCad = false;
     if (bc && typeof S.netHL === "number") bc.postMessage({ type: "BOARD_NET", cad: ownCad(), net: S.netHL });   // cross-probing: its wires are selected in the schematic
     msg(S.netHL === null ? "Net highlight off" : `Highlighting ${netName(S.netHL)} (again: off)`); renderNets(); render(); }
@@ -1285,20 +1285,20 @@
   function onKey(e) {
     const tag = (e.target.tagName || "").toUpperCase();
     if (e.key === "F1") { e.preventDefault(); toggle("help-modal"); return; }
-    if (e.key === "Escape") { const open = MODALS.find(id => !$(id).hidden); if (open) { $(open).hidden = true; return; } if (!$("ctx").hidden) { closeCtx(); return; } }
+    if (e.key === "Escape") { const open = openModal(); if (open) { open.hidden = true; return; } if (!$("ctx").hidden) { closeCtx(); return; } }
     if ((e.ctrlKey || e.metaKey) && (e.code === "KeyF" || String(e.key).toLowerCase() === "f")) { e.preventDefault(); $("find").focus(); $("find").select(); return; }
     if ((e.ctrlKey || e.metaKey) && !e.shiftKey && (e.code === "KeyP" || String(e.key).toLowerCase() === "p")) { e.preventDefault(); if ($("print-modal").hidden) openPrint(); return; }
     if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
+    if (openModal()) return;   // a key pressed in a dialog never edits the board behind it
     if (!$("view3d").hidden) {
       if (e.key === "Escape" || e.code === "Digit3") { e.preventDefault(); close3D(); }
       else if (e.code === "KeyT" && !(e.ctrlKey || e.metaKey || e.altKey)) { e.preventDefault(); thermal(); }
       return;
     }
-    if (MODALS.every(id => $(id).hidden) && sketch.onKey(e, /^Key[A-Z]$/.test(e.code || "") ? e.code.slice(3).toLowerCase() : String(e.key).toLowerCase())) return;   // the outline sketch takes the keyboard while it is open
-    if (MODALS.every(id => $(id).hidden) && dimui.onKey(e)) return;   // the Dimension tool: its value, H V A, Enter, Esc
-    if (MODALS.every(id => $(id).hidden) && cons.hudKey(e)) return;   // numbers typed with a construction tool or the hole tool go into its HUD (3 too)
+    if (sketch.onKey(e, /^Key[A-Z]$/.test(e.code || "") ? e.code.slice(3).toLowerCase() : String(e.key).toLowerCase())) return;   // the outline sketch takes the keyboard while it is open
+    if (dimui.onKey(e)) return;   // the Dimension tool: its value, H V A, Enter, Esc
+    if (cons.hudKey(e)) return;   // numbers typed with a construction tool or the hole tool go into its HUD (3 too)
     if (e.code === "Digit3" && !(e.ctrlKey || e.metaKey || e.altKey)) { e.preventDefault(); open3D(); return; }
-    if (!MODALS.every(id => $(id).hidden)) return;
     const ctrl = e.ctrlKey || e.metaKey, L = /^Key[A-Z]$/.test(e.code || "") ? e.code.slice(3).toLowerCase() : String(e.key).toLowerCase();
     // Space turns: at once the part or text being dragged; otherwise the selection on letting go of a
     // tap, since Space held down while dragging pans. Never a page scroll or a click on a focused button.
@@ -1910,9 +1910,9 @@
   function readOutline() {
     const kind = $("setup-shape").value;
     if (kind === "custom") return S.board.outline;
-    if (kind === "round") { const el = $("setup-dia"), d = parseFloat(String(el.value).replace(",", ".")); if (!(d >= 10)) { el.classList.add("invalid"); return null; } return BoardOutline.circleOutline(d); }
+    if (kind === "round") { const el = $("setup-dia"), d = parseFloat(String(el.value).replace(",", ".")); if (!(d >= 10 && d <= B.MAX_BOARD)) { el.classList.add("invalid"); return null; } return BoardOutline.circleOutline(d); }
     const o = {}; let ok = true;
-    document.querySelectorAll("#setup-modal [data-o]").forEach(el => { const v = parseFloat(String(el.value).replace(",", ".")); const min = el.dataset.o === "r" ? 0 : 10; if (!(v >= min)) { el.classList.add("invalid"); ok = false; } else o[el.dataset.o] = v; });
+    document.querySelectorAll("#setup-modal [data-o]").forEach(el => { const v = parseFloat(String(el.value).replace(",", ".")); const min = el.dataset.o === "r" ? 0 : 10; if (!(v >= min && v <= B.MAX_BOARD)) { el.classList.add("invalid"); ok = false; } else o[el.dataset.o] = v; });
     return ok ? o : null;
   }
   // the inner layers in Board setup: each a signal layer or a plane of one net

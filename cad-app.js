@@ -7,6 +7,8 @@
   const { LIB, DRAW, COL, parseEng, fmtEng, tubeByName, tubeKind } = CadLib;
   const GRID = 10;
   const STORAGE_KEY = "tubecad_circuit_v2";
+  let storeWarned = false;                    // the browser's storage refused the circuit, and the user was told
+  const OWN_KEY = "tubecad_own_circuit";     // sessionStorage: this tab's circuit, when another tab's is the stored one
   const FILE_KEY = "tubecad_file_v1";        // the open file's name and whether it had unsaved changes (for a reload)
   let clean = null;                          // the circuit and board as last opened or saved (showFile)
   const CHANNEL = "tube_cad_v2";
@@ -338,6 +340,7 @@
   }
   function undo() { if (S.hIndex > 0) { S.hIndex--; restore(S.history[S.hIndex]); } }
   function redo() { if (S.hIndex < S.history.length - 1) { S.hIndex++; restore(S.history[S.hIndex]); } }
+  const storedCircuit = () => `{"version":${FILE_VERSION},` + snapshot().slice(1);
   function circuitChanged() {
     S.topo = null;
     if (revisions) revisions.changed();
@@ -355,7 +358,8 @@
     sweep.changed();
     tune.changed();
     animChanged();
-    try { localStorage.setItem(STORAGE_KEY, `{"version":${FILE_VERSION},` + snapshot().slice(1)); } catch (e) {}
+    try { localStorage.setItem(STORAGE_KEY, storedCircuit()); storeWarned = false; }
+    catch (e) { if (!storeWarned) { storeWarned = true; setStatus("warn", "Browser storage is full or blocked: this circuit will not be here after a reload. Save it to a file (Ctrl+S)", null, 8000); } }
     circuitStored();   // and its own board with it
     showFile();
     scheduleSim();
@@ -399,7 +403,7 @@
   // the selection as text, to tell whether it changed
   const selSig = () => [...S.sel.comps].sort().join(",") + "|" + [...S.sel.wires].sort().join(",");
   // The board window or tab, the netlist and board document it shares with the CAD, cross-probing (cad-board-link.js)
-  const { boardNetlist, cadId, circuitStored, fromBoard, restoreBoard, isBoardTab, keepBoard, probeBoard, scheduleBoardNetlist, selectFromBoard, sendBoardNetlist, setBoardTab, showBoard, storeBoard } = CadBoardLink({ S, VERSION, channel, storeCircuit: () => localStorage.setItem(STORAGE_KEY, `{"version":${FILE_VERSION},` + snapshot().slice(1)), compBBox, compPins, frames, getCanvas: () => canvas, netDC, netWave, pinCurrents, render, resistorPower, selSig, tubeData, showFile, topo, updateInspector, usedCustomTubes });
+  const { boardNetlist, cadId, circuitStored, outStored, fromBoard, restoreBoard, isBoardTab, keepBoard, probeBoard, scheduleBoardNetlist, selectFromBoard, sendBoardNetlist, setBoardTab, showBoard, storeBoard } = CadBoardLink({ S, VERSION, channel, storeCircuit: () => localStorage.setItem(STORAGE_KEY, storedCircuit()), compBBox, compPins, frames, getCanvas: () => canvas, netDC, netWave, pinCurrents, render, resistorPower, selSig, tubeData, showFile, topo, updateInspector, usedCustomTubes });
   // KiCad export: schematic, board and project in one ZIP (cad-kicad.js, kicad-export.js)
   const { exportKicad, kicadFiles, fabZip, openKicad, openKicadDialog, isKicadFile, openLtspice, openLtspiceDialog, isLtspiceFile } = CadKicad({ S, VERSION, baseName, boardNetlist, compBBox, compPins, drawSymbol, frames, setStatus, topo, showBoard, storeBoard, sendBoardNetlist,
     openDesign: (d, what, ask) => openDesign(d, what, ask), setName: n => { setCurFile(null, n); markClean(); } });
@@ -1492,6 +1496,7 @@
     if (S.busing) finishBus();
     else if (S.unfold) { S.unfold = null; render(); }
     else if (S.wiring) finishWiring();
+    else if (S.tool === "wire" || S.tool === "bus") setTool("select");   // the wire ended by the first Escape, the tool by the next
     else if (S.placing) { S.placing = null; setTool("select"); }
     else if (blocks.cancelPlace()) { if (modules) modules.cancelled(); }
     else if (S.probe.pin) { S.probe.pin = null; render(); }
@@ -1501,10 +1506,12 @@
   function selectAll() { S.comps.forEach(c => S.sel.comps.add(c.id)); S.wires.forEach(w => S.sel.wires.add(w.id)); updateInspector(); render(); }
   function toggleView(key) { S[key] = !S[key]; render(); }
   const openModal = () => [...document.querySelectorAll(".modal")].reverse().find(m => !m.hidden);
+  cmds.modal = () => !!openModal();
+  const atStart = () => (openModal() || {}).id === "start-modal";   // the start screen: opening and searching belong to it
   cmds
-    .add({ id: "help-close", keys: ["Escape"], anyCtrl: true, when: () => !helpModal().hidden, run: () => { helpModal().hidden = true; } })
+    .add({ id: "help-close", keys: ["Escape"], anyCtrl: true, inModal: true, when: () => !helpModal().hidden, run: () => { helpModal().hidden = true; } })
     // any other dialog: Escape is its Cancel or Close button, wherever the focus is (not only inside the dialog)
-    .add({ id: "modal-close", keys: ["Escape"], anyCtrl: true, inInputs: true, inControls: true, when: () => !!openModal(), run: () => { const m = openModal(), b = m.querySelector(".modal-actions [id$='-cancel'], .modal-actions [id$='-close']"); if (b) b.click(); else m.hidden = true; } })
+    .add({ id: "modal-close", keys: ["Escape"], anyCtrl: true, inModal: true, inInputs: true, inControls: true, when: () => !!openModal(), run: () => { const m = openModal(), b = m.querySelector(".modal-actions [id$='-cancel'], .modal-actions [id$='-close']"); if (b) b.click(); else m.hidden = true; } })
     .add({ id: "diff-close", keys: ["Escape"], anyCtrl: true, when: () => !!S.revDiff, run: () => revisions.closeDiff() })
     .add({ id: "save-revision", keys: ["Ctrl+Alt+S"], prevent: true, when: () => !!revisions, run: () => revisions.quickSave(), help: "save a revision of the project (File ▾ → Revisions…)" })
     .add({ id: "rotate", label: "Rotate", icon: ICONS.rotate, keys: ["Space", "R"], helpKeys: ["Space"], run: rotateSelection, help: "rotate the selection (a group turns about its middle with its wires), the part being placed or the parts being dragged (a tap: Space held down while dragging pans; R also rotates)" })
@@ -1539,15 +1546,15 @@
     .add({ id: "select-all", label: "Select all", icon: ICONS["select-all"], keys: ["Ctrl+A"], prevent: true, run: selectAll, help: "select all" })
     .add({ id: "save", keys: ["Ctrl+S"], prevent: true, run: () => saveFile(), help: "save" })
     .add({ id: "save-as", keys: ["Ctrl+Shift+S"], prevent: true, run: () => saveFileAs(), help: "save as" })
-    .add({ id: "open", keys: ["Ctrl+O"], prevent: true, run: () => openDialog(), help: "open" })
+    .add({ id: "open", keys: ["Ctrl+O"], prevent: true, inModal: atStart, run: () => openDialog(), help: "open" })
     .add({ id: "print", keys: ["Ctrl+P"], prevent: true, inInputs: true, run: () => openPrintDialog(), help: "print the sheet, all sheets or the bill of materials" })
     .add({ id: "simulate", keys: ["Ctrl+Enter"], prevent: true, run: () => runSim("full"), help: "simulate until settled" })
     .add({ id: "board", keys: ["Alt+B"], prevent: true, inInputs: true, run: showBoard, help: "the board layout (Alt+S in the Board window comes back)" })
     .add({ id: "board-tab", label: "Windows as tabs", run: () => setBoardTab(!isBoardTab()), check: isBoardTab })
-    .add({ id: "help", keys: ["F1"], inInputs: true, prevent: true, run: toggleHelp, help: "this help (also ?)" })
+    .add({ id: "help", keys: ["F1"], inInputs: true, inModal: true, prevent: true, run: toggleHelp, help: "this help (also ?)" })
     .add({ id: "find", menuId: "menu-find", label: "Find…", icon: Icons.svg("search"), keys: ["Ctrl+F"], inInputs: true, inControls: true, prevent: true, run: () => finder && finder.open(), help: "find a part, value or net on every sheet; Enter: the next one (also Edit ▾ → Find…)" })
-    .add({ id: "command-search", keys: ["Ctrl+K"], inInputs: true, inControls: true, prevent: true, run: () => (cmdSearch.isOpen() ? cmdSearch.close() : cmdSearch.open()), help: "command search: every menu item, button and example by name (Help ▾ → Command search…)" })
-    .add({ id: "help-alt", keys: ["?"], prevent: true, run: toggleHelp })
+    .add({ id: "command-search", keys: ["Ctrl+K"], inModal: atStart, inInputs: true, inControls: true, prevent: true, run: () => (cmdSearch.isOpen() ? cmdSearch.close() : cmdSearch.open()), help: "command search: every menu item, button and example by name (Help ▾ → Command search…)" })
+    .add({ id: "help-alt", keys: ["?"], prevent: true, inModal: true, run: toggleHelp })
     .add({ id: "inspector", label: "Inspector", run: () => setDrawer(!document.body.classList.contains("insp-open")), check: () => document.body.classList.contains("insp-open") })
     .add({ id: "blocks", label: "Blocks…", title: "Reusable blocks: place a saved stage or channel again, rename, keep in your library", run: () => blocks.openDialog() })
     .add({ id: "block-make", label: "Make block from selection…", title: "The selected parts and their wires become a block you can place many times; a value changed on any copy changes on all", when: () => S.sel.comps.size > 0, run: () => blocks.openDialog("make") })
@@ -1576,7 +1583,7 @@
     // Space rotates: at once while placing or dragging parts; otherwise on letting go of a tap, since
     // Space held down while dragging the sheet pans it. Never a page scroll or a click on a focused button.
     if (e.key === " ") {
-      if (typing || inDialog(e)) return;
+      if (typing || inDialog(e) || openModal()) return;
       e.preventDefault(); if (e.repeat) return;
       if (S.placing || (S.drag && S.drag.kind === "comps")) { cmds.run("rotate", e); return; }
       S.spaceDown = true; S.spacePanned = false; canvas.style.cursor = "grab"; return;
@@ -2504,7 +2511,7 @@
   // each part's symbol, a preview card; a part is placed by click-then-click or by dragging
   // ---------------------------------------------------------------------------
   // a part's symbol as a small picture (a data URL), drawn by the sheet's own code, cached
-  const escH = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  const escH = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   const thumbs = new Map();
   function partThumb(type, params, w, h, big) {
     const key = `${type}|${JSON.stringify(params || {})}|${w}x${h}`;
@@ -2669,12 +2676,13 @@
       if (f.kind === "eng") {
         // magnitude: the field shows the size of a signed value whose sign another field sets (the
         // DC supply's Polarity); a typed minus still flips it
-        el = input("text", f.optional && !(c.params[f.key] > 0) ? "" : engText(f.magnitude ? Math.abs(c.params[f.key]) : c.params[f.key], f.unit), v => {
+        const shown = f.optional && !(c.params[f.key] > 0) ? "" : engText(f.magnitude ? Math.abs(c.params[f.key]) : c.params[f.key], f.unit);
+        el = input("text", shown, v => {
           if (f.optional && !String(v).trim()) { delete c.params[f.key]; commit(); return; }
           let n = parseEng(v);
           if (f.magnitude && n >= 0 && c.params[f.key] < 0) n = -n;
           const allowNeg = f.signed || f.key === "v" || f.key === "offset";
-          if (!isFinite(n) || (!allowNeg && n < 0) || (n === 0 && !f.zero && !["offset", "rs", "v"].includes(f.key))) { flash(el); return; }
+          if (!isFinite(n) || (!allowNeg && n < 0) || (n === 0 && !f.zero && !["offset", "rs", "v"].includes(f.key))) { refuse(el, shown); return; }
           c.params[f.key] = n; commit();
         });
         if (f.placeholder) el.placeholder = typeof f.placeholder === "function" ? f.placeholder(c) : f.placeholder;
@@ -2685,7 +2693,7 @@
         const shown = f.as === "dbv" ? (rms > 0 ? (20 * Math.log10(rms)).toFixed(2).replace(/\.?0+$/, "") : "-inf") : fmtEng(rms, "");
         el = input("text", shown, v => {
           const n = f.as === "dbv" ? parseFloat(String(v).replace(/dBV?/i, "").replace("−", "-")) : parseEng(v);
-          if (!isFinite(n) || (f.as !== "dbv" && n <= 0)) { flash(el); return; }
+          if (!isFinite(n) || (f.as !== "dbv" && n <= 0)) { refuse(el, shown); return; }
           c.params[f.key] = (f.as === "dbv" ? Math.pow(10, n / 20) : n) * crest; commit();
         });
       } else if (f.kind === "text") {
@@ -2850,8 +2858,9 @@
 
   // "1.4W · 64% of 2.2W": the share of the rating goes on a second, quieter line
   function kv(k, v, cls) {
+    // a name from the circuit's file (a net, a model, a sheet) may stand in either: always text, never HTML
     const m = /^(.*?) · (\d+% of .*)$/.exec(v);
-    return `<div class="kv${cls ? " " + cls : ""}"><span>${k}</span><b>${m ? `${m[1]}<small>${m[2]}</small>` : v}</b></div>`;
+    return `<div class="kv${cls ? " " + cls : ""}"><span>${escH(k)}</span><b>${m ? `${escH(m[1])}<small>${escH(m[2])}</small>` : escH(v)}</b></div>`;
   }
 
   // the rms voltage between two of a part's pins over the capture (the DC value without one)
@@ -2875,7 +2884,7 @@
     const pAvg = (a, b, R) => { const wa = waveOf(c, a), wb = waveOf(c, b); if (!wa || !wb) { const v = vAcross(a, b); return v === null ? null : v * v / R; } let s = 0; for (let i = 0; i < wa.length; i++) { const v = wa[i] - wb[i]; s += v * v; } return s / wa.length / R; };
     return {
       comps: S.comps, netOfComp: (q, pid) => pinNetOf(q, pid),
-      r: S.sim.result, kv, note: (text, cls) => `<p class="insp-help${cls ? " " + cls : ""}">${text}</p>`,
+      r: S.sim.result, kv, note: (text, cls) => `<p class="insp-help${cls ? " " + cls : ""}">${escH(text)}</p>`,
       vAcross, vRms, pAvg, netDC, pinNet: netOf, pinCurrent: pid => pinCurrent(c, pid),
       // the source of a power rail's net: this rail or the first other rail on it (buildNetlist)
       railDevice: () => { const n = netOf("1"), k = S.comps.find(q => q.type === "rail" && pinNetOf(q, "1") === n && S.sim.result.dc.devices[q.id]); return k ? S.sim.result.dc.devices[k.id] : null; },
@@ -2894,7 +2903,7 @@
   }
   function liveReadout(c) {
     const head = `<div class="insp-sub">Operating point${simPct()}</div>`;
-    if (!S.sim.result) return head + `<p class="insp-help">${S.sim.error || (S.sim.busy ? "Simulating…" : "Not simulated yet.")}</p>`;
+    if (!S.sim.result) return head + `<p class="insp-help">${escH(S.sim.error || (S.sim.busy ? "Simulating…" : "Not simulated yet."))}</p>`;
     const f = LIB[c.type].readout, body = f ? f(c, readoutApi(c)) : "";
     return body ? head + body : "";
   }
@@ -2948,7 +2957,7 @@
     const h = kv("Parts · wires · nets", `${S.comps.filter(c => c.type !== "frame" && c.type !== "note").length} · ${S.wires.length} · ${hasCircuit() ? T.nodeCount : 0}`) + powerSummary();
     return h + `<div class="insp-sub">Checks${simPct()}</div>` + checksHTML(circuitIssues());
   }
-  const checksHTML = issues => (issues.length ? issues.map(i => `<p class="insp-help warn">⚠ ${i}</p>`).join("") : `<p class="insp-help ok">✓ No problems found.</p>`);
+  const checksHTML = issues => (issues.length ? issues.map(i => `<p class="insp-help warn">⚠ ${escH(i)}</p>`).join("") : `<p class="insp-help ok">✓ No problems found.</p>`);
   // The Checks tab of the panel under the sheet: the same list, with the count on its tab
   function renderChecks() {
     const host = document.getElementById("checks-pane"), count = document.getElementById("checks-count");
@@ -3049,6 +3058,10 @@
       if (n === 0) issues.push("Power rail on ground: " + named.join(", "));
       else if (list.some(c => +c.params.v !== +list[0].params.v)) issues.push(`Power rails on one net with different voltages: ${named.join(", ")} (the simulation uses ${named[0]})`);
     });
+    // one designator on two parts: the bill of materials, the board and the exports could not tell them apart
+    const named = new Map(), twice = [];
+    S.comps.forEach(c => { const l = LIB[c.type].noLabel ? "" : String(c.label || "").trim().toUpperCase(); if (!l) return; named.set(l, (named.get(l) || 0) + 1); if (named.get(l) === 2) twice.push(c.label); });
+    if (twice.length) issues.push(`Designators used by more than one part: ${twice.slice(0, 8).join(", ")}${twice.length > 8 ? ` (+${twice.length - 8})` : ""} (change one in its inspector, or Renumber designations)`);
     if (open.length) issues.push("Unconnected pins: " + open.slice(0, 8).join(", ") + (open.length > 8 ? ` (+${open.length - 8})` : ""));
     if (ncWired.length) issues.push("Pins marked not connected but wired: " + ncWired.join(", ") + " (right-click the pin → Clear not connected)");
     // parts whose terminals are wired together
@@ -3671,10 +3684,17 @@
   function input(type, value, onCommit) {
     const el = document.createElement("input"); el.type = type; el.value = value;
     el.addEventListener("change", () => onCommit(el.value));
-    el.addEventListener("keydown", e => { if (e.key === "Enter") el.blur(); });
+    // Enter takes the value; Escape drops what was typed (the part stays selected)
+    el.addEventListener("keydown", e => { if (e.key === "Enter") el.blur(); else if (e.key === "Escape" && !openModal()) { e.stopPropagation(); el.value = value; el.blur(); } });
     return el;
   }
   function flash(el) { el.classList.add("invalid"); setTimeout(() => el.classList.remove("invalid"), 900); }
+  // a value that cannot be read: a red flash, then the field shows the value in use again, not what was refused
+  function refuse(el, was) {
+    const typed = el.value; flash(el);
+    setStatus("warn", `“${typed}” is not a value for this field: type a number such as 4.7k, 4k7, 100n or 47u. The old value stays.`, undefined, 4000);
+    setTimeout(() => { if (el.value === typed) el.value = was; }, 900);
+  }
 
   // ---------------------------------------------------------------------------
   // File operations, SPICE export
@@ -4184,8 +4204,8 @@
     if (ask && S.comps.some(c => c.type !== "frame") && !confirm(`Open ${what}?\n\nIt replaces the circuit on the sheet. Ctrl+Z brings the circuit back; its board layout is kept only if you saved the circuit.`)) return false;
     try {
       if (Array.isArray(d.tubes) && window.SpiceModel) { d.tubes.forEach(t => { try { SpiceModel.add(t); } catch (e) { /* a built-in of that name */ } }); buildPalette(); }
-      if (revisions) revisions.detach();          // a revision being opened attaches itself again after
       loadCircuit(d);
+      if (revisions) revisions.detach();          // a revision being opened attaches itself again after
       storeBoard(d.board || null);
       S.sel.comps.clear(); S.sel.wires.clear();
       setCurFile(null, "");                       // untitled: Save asks for a name
@@ -4354,9 +4374,29 @@
   }
   // A circuit from a file or from browser storage: part defaults filled in and wires
   // split where another wire or a pin ends on them, so both load paths give the same nets
+  // a circuit read from a file, checked before it takes the place of the one on the sheet: what cannot be drawn
+  // is refused with the reason, what has one sensible reading is put right (an id missing or used twice: the
+  // wires go by position, so a new one loses nothing)
+  function soundCircuit(d) {
+    const obj = x => !!x && typeof x === "object" && !Array.isArray(x), num = v => typeof v === "number" && Number.isFinite(v);
+    if (!obj(d) || !Array.isArray(d.comps) || !Array.isArray(d.wires)) throw new Error("not a Tube Amp CAD file");
+    const ids = new Set(), free = (o, p) => { while (typeof o.id !== "string" || !o.id || ids.has(o.id)) o.id = newId(p); ids.add(o.id); };
+    d.comps.forEach((c, i) => {
+      if (!obj(c)) throw new Error(`the file is damaged: part ${i + 1} cannot be read`);
+      if (typeof c.type !== "string" || !Object.hasOwn(LIB, c.type)) throw new Error("unknown part " + c.type);
+      if (!num(c.x) || !num(c.y)) throw new Error(`the file is damaged: ${c.label || LIB[c.type].name} has no place on the sheet`);
+      c.rot = num(c.rot) ? Math.round(c.rot) & 3 : 0;
+      if (c.label === undefined || c.label === null) c.label = "";
+      c.params = Object.assign({}, LIB[c.type].defaults, c.params);
+      free(c, "c");
+    });
+    d.wires.forEach((w, i) => { if (!obj(w) || ![w.x1, w.y1, w.x2, w.y2].every(num)) throw new Error(`the file is damaged: wire ${i + 1} cannot be read`); });
+    // the editor's wires run along the grid: a slanted one becomes the two sides of its corner
+    d.wires = d.wires.flatMap(w => (w.x1 === w.x2 || w.y1 === w.y2 ? [w] : [{ ...w, y2: w.y1 }, { ...w, id: undefined, x1: w.x2 }]));
+    d.wires.forEach(w => free(w, "w"));
+  }
   function loadCircuit(d) {
-    if (!d || !Array.isArray(d.comps) || !Array.isArray(d.wires)) throw new Error("not a Tube Amp CAD file");
-    d.comps.forEach(c => { if (!LIB[c.type]) throw new Error("unknown part " + c.type); c.params = Object.assign({}, LIB[c.type].defaults, c.params); });
+    soundCircuit(d);
     S.comps = d.comps; S.wires = d.wires;
     blocks.load(d);
     normalizeWires();
@@ -4366,10 +4406,10 @@
   // a circuit file's text onto the sheet (File ▾ → Open…, Recent files); false when it is not a circuit
   function openText(text, name, handle) {
     try {
-      const d = JSON.parse(text);
+      const d = JSON.parse(text); soundCircuit(d);
       if (Array.isArray(d.tubes) && window.SpiceModel) { d.tubes.forEach(t => { try { SpiceModel.add(t); } catch (e) { setStatus("warn", e.message); } }); buildPalette(); }
-      if (revisions) revisions.detach();
       loadCircuit(d);
+      if (revisions) revisions.detach();
       storeBoard(d.board || null);
       S.sel.comps.clear(); S.sel.wires.clear();
       setCurFile(handle, name);
@@ -4377,7 +4417,7 @@
       commit(); convertDesignators(d); fitOpened(); markClean();
       sendBoardNetlist(true);                 // an open board window switches to this file's board
       return true;
-    } catch (err) { setStatus("error", `Could not open ${name || "file"}: ` + err.message); return false; }
+    } catch (err) { setStatus("error", `Could not open ${name || "file"}: ` + (err instanceof SyntaxError ? "not a Tube Amp CAD file, or damaged" : err.message), null, 5000); return false; }
   }
   function openFile(file, handle) {
     if (isKicadFile(file.name)) { openKicad([file]); return; }      // a KiCad schematic or board, or a ZIP of a project
@@ -4902,17 +4942,20 @@
     bind("btn-open-spectrum", () => { const sc = S.comps.find(c => c.type === "scope"); ToolWindows.open("spectrum_analyzer.html", sc ? { scope: sc.id } : null); });
     bind("btn-open-bode", () => { const sc = S.comps.find(c => c.type === "scope"); ToolWindows.open("bode.html", sc ? { scope: sc.id } : null); });
 
-    let saved = null, was = null;
+    let saved = null, was = null, own = null;
     try { saved = localStorage.getItem(STORAGE_KEY); } catch (e) {}
+    // another browser tab stored its circuit after this one: a reload brings back this tab's own (kept on the way out)
+    try { own = JSON.parse(sessionStorage.getItem(OWN_KEY)); sessionStorage.removeItem(OWN_KEY); } catch (e) { own = null; }
+    if (own && own.circuit) saved = own.circuit; else own = null;
     if (saved) {
-      try { const d = was = JSON.parse(saved); d.comps = (d.comps || []).filter(c => LIB[c.type]); loadCircuit(d); } catch (e) { S.comps = []; S.wires = []; S.blocks = []; }
-      restoreBoard();
+      try { const d = was = JSON.parse(saved); d.comps = (d.comps || []).filter(c => c && Object.hasOwn(LIB, c.type)); d.wires = (d.wires || []).filter(w => w && [w.x1, w.y1, w.x2, w.y2].every(Number.isFinite)); loadCircuit(d); } catch (e) { S.comps = []; S.wires = []; S.blocks = []; }
+      if (own) keepBoard(own.board); else restoreBoard();
     }
     else S.comps = [makeComp("frame", { size: "A3", orient: "landscape", date: new Date().toISOString().slice(0, 10) }, 0, 0, 0)];   // first visit: an A3 sheet
     S.history = [snapshot()]; S.hIndex = 0;
     S.topo = null;
     // after a reload: the same file name, and the unsaved mark if there was one
-    let last = null; try { last = JSON.parse(localStorage.getItem(FILE_KEY)); } catch (e) {}
+    let last = null; try { last = own ? own.file : JSON.parse(localStorage.getItem(FILE_KEY)); } catch (e) {}
     curFile = { handle: null, name: (saved && last && last.name) || "" };
     const clean = !saved || !last || !last.dirty;
     if (clean) markClean(); else showFile();
@@ -4926,6 +4969,11 @@
     if (!location.hash && !/[?&]board=1/.test(location.search) && !S.wires.length && !S.comps.some(c => c.type !== "frame") && startOn()) openStart();
     openSharedLink();
     if (revisions) revisions.openFromLink();
+    window.addEventListener("pagehide", () => {
+      try {
+        if (outStored()) sessionStorage.setItem(OWN_KEY, JSON.stringify({ circuit: storedCircuit(), board: S.board || null, file: { name: curFile.name, dirty: isDirty() } }));
+      } catch (e) { /* no storage, or too big for it: the last tab's circuit comes back, as before */ }
+    });
   }
 
   // Exposed for tests and the other windows
