@@ -1,5 +1,5 @@
 /**
- * A transistor's or diode's model fitted to its datasheet (semi-fit.js, AI ▾ → Transistor or diode
+ * A transistor's or diode's model fitted to its datasheet (semi-fit.js, AI ▾ → Part
  * from a datasheet): datasheet points made from known models are fitted back closely, and the fitted
  * .MODEL, simulated by the engine as a SPICE part, gives the currents the card's curves show.
  */
@@ -89,7 +89,7 @@ test("values given only as limits: the usual typical part, said in the notes", (
 });
 
 test("the reading: kinds, P parts as magnitudes, pins checked, nothing to fit refused", () => {
-  assert.throws(() => SF.read({ kind: "triode" }), /Tube from a datasheet/);
+  assert.throws(() => SF.read({ kind: "triode" }), /Part from a datasheet/);
   assert.throws(() => SF.read({ kind: "npn", bjt: { hfe: [] } }), /no hFE/);
   const r = SF.read({ kind: "pnp", name: "BC 557/B", pins: "CBX", bjt: { hfe: [{ ic: -2e-3, vce: -5, hfe: 290 }, { ic: "10m", hfe: 250 }] } });
   assert.equal(r.name, "BC_557_B");

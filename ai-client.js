@@ -10,7 +10,8 @@
    chat(cfg, { system, messages, maxTokens, web, onSources }, fetch) → the answer's text. web: let
    the model search the web first (Claude's web search tool, ChatGPT's web_search, Gemini's
    Google Search grounding; an OpenAI-compatible server has none, and is asked without it);
-   onSources([{ url, title }]) gets the pages it read. A message is
+   onSources([{ url, title }]) gets the pages it read. onRead(read) gets what
+   the server read out of a PDF: as read on the answer's message it is not read, and paid for, again. A message is
    { role: "user" | "assistant", text, files: [{ name, mime, data (base64) }] }; a PDF in files
    goes to the model as a document (all three read PDFs). */
 (function (root) {
@@ -98,9 +99,10 @@
     const max = req.maxTokens || 16000, system = req.system || "";
     const msgs = (req.messages || []).filter(m => m && (m.text || (m.files && m.files.length)));
     if (provider === "anthropic") {
-      const content = m => (m.files || []).map(f => (f.mime === "application/pdf"
+      // (keep: a second question about the same document reads it from the cache)
+      const content = m => (m.files || []).map(f => Object.assign(f.mime === "application/pdf"
         ? { type: "document", source: { type: "base64", media_type: "application/pdf", data: f.data } }
-        : { type: "image", source: { type: "base64", media_type: f.mime, data: f.data } })).concat(m.text ? [{ type: "text", text: m.text }] : []);
+        : { type: "image", source: { type: "base64", media_type: f.mime, data: f.data } }, f.keep ? { cache_control: { type: "ephemeral" } } : {})).concat(m.text ? [{ type: "text", text: m.text }] : []);
       const body = { model, max_tokens: max, messages: msgs.map(m => ({ role: m.role === "assistant" ? "assistant" : "user", content: content(m) })) };
       // a search the server paused (pause_turn) goes on from what it had done
       if (req.resume) body.messages.push({ role: "assistant", content: req.resume });
@@ -131,15 +133,18 @@
       return { url: `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:${req.stream ? "streamGenerateContent?alt=sse" : "generateContent"}`, init: { method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(body) } };
     }
     if (provider === "compat") {
+      // Claude through OpenRouter caches the prompt only where it is told to (the others there do it by themselves):
+      // the manual and the parts library are most of every request, and cost a twentieth when read from the cache
+      const cached = !req.plain && CLAUDE_ROUTED.test(model) && /(^|\.)openrouter\.ai$/.test(hostOf(base));
       // plain text where there are no files: some servers take only a string as the content
       const content = m => (!(m.files && m.files.length) || m.role === "assistant" ? (m.text || "")
         : m.files.map(f => (f.mime === "application/pdf"
           ? { type: "file", file: { filename: f.name || "datasheet.pdf", file_data: `data:application/pdf;base64,${f.data}` } }
-          : { type: "image_url", image_url: { url: `data:${f.mime};base64,${f.data}` } })).concat(m.text ? [{ type: "text", text: m.text }] : []));
-      // Claude through OpenRouter caches the prompt only where it is told to (the others there do it by themselves):
-      // the manual and the parts library are most of every request, and cost a twentieth when read from the cache
-      const cached = !req.plain && CLAUDE_ROUTED.test(model) && /(^|\.)openrouter\.ai$/.test(hostOf(base));
-      const messages = (system ? [{ role: "system", content: cached ? [{ type: "text", text: system, cache_control: { type: "ephemeral" } }] : system }] : []).concat(msgs.map(m => ({ role: m.role === "assistant" ? "assistant" : "user", content: content(m) })));
+          : { type: "image_url", image_url: { url: `data:${f.mime};base64,${f.data}` } })).concat(m.text ? [Object.assign({ type: "text", text: m.text }, cached && m.files.some(f => f.keep) ? { cache_control: { type: "ephemeral" } } : {})] : []));
+      // (OpenRouter reads a PDF for a model that can't, at a price per page: its reading, sent back with the
+      // answer it came with, is used again instead of being paid for with every question)
+      const read = m => (m.role === "assistant" && m.read && m.read.length && /(^|\.)openrouter\.ai$/.test(hostOf(base)) ? { annotations: m.read } : {});
+      const messages = (system ? [{ role: "system", content: cached ? [{ type: "text", text: system, cache_control: { type: "ephemeral" } }] : system }] : []).concat(msgs.map(m => ({ role: m.role === "assistant" ? "assistant" : "user", content: content(m), ...read(m) })));
       const body = { model, messages };
       if (!req.plain) { body.max_tokens = max; if (req.stream) body.stream = true; }
       const headers = { "content-type": "application/json" };
@@ -153,6 +158,9 @@
   const unthink = t => String(t || "").replace(/<think>[\s\S]*?(<\/think>\s*|$)/g, "");
   // the text of a Chat Completions content: a string, or a list of parts
   const ccText = c => (typeof c === "string" ? c : Array.isArray(c) ? c.map(x => (x && typeof x.text === "string" ? x.text : "")).join("") : "");
+
+  // the text a server read out of the PDFs it was sent (OpenRouter's file annotations)
+  const readings = m => (Array.isArray(m.annotations) ? m.annotations.filter(a => a && a.type === "file") : []);
 
   // an error that says what to do about it
   function AiError(message, status) { const e = new Error(message); e.name = "AiError"; e.status = status || 0; return e; }
@@ -200,7 +208,7 @@
       if (j.error) throw AiError("The model's server answered with an error: " + apiMessage(j));
       const c = (j.choices || [])[0] || {}, m = c.message || {};
       if (m.refusal) throw AiError("The model declined: " + m.refusal);
-      return { text: unthink(ccText(m.content)), cut: c.finish_reason === "length" };
+      return { text: unthink(ccText(m.content)), cut: c.finish_reason === "length", read: readings(m) };
     }
     const block = j.promptFeedback && j.promptFeedback.blockReason;
     if (block) throw AiError("Gemini blocked the request: " + block);
@@ -232,6 +240,7 @@
         const c = (j.choices || [])[0]; if (!c) return;
         const d = c.delta || c.message || {};
         st.raw = (st.raw || "") + ccText(d.content); st.text = unthink(st.raw);
+        st.read = (st.read || []).concat(readings(d));
         if (c.finish_reason) { st.cut = c.finish_reason === "length"; st.done = true; }
       } else {
         if (j.error) throw AiError("Gemini stopped with an error: " + apiMessage(j));
@@ -326,6 +335,7 @@
       out = parse(p, j);
       if (web && req.onSources) req.onSources(found);
     }
+    if (req.onRead && out.read && out.read.length) req.onRead(out.read);
     if (!out.text) throw AiError(out.cut ? `${name} used the whole length limit on thinking and wrote no answer. Try again, or pick a model that thinks less (AI settings…).` : `${name} sent an empty answer`);
     return out.cut ? out.text + "\n\n(The answer was cut short at its length limit.)" : out.text;
   }
@@ -353,12 +363,25 @@
     return provider === "openai" ? ids.filter(id => /^(gpt|o\d|chatgpt)/.test(id) && !/(audio|realtime|transcribe|tts|image|search|embedding)/.test(id)).sort().reverse() : ids;
   }
 
+  // JSON whose last bracket the model forgot, closed; "" for anything more: an answer cut short is not half an answer
+  function closed(s) {
+    const open = []; let str = false;
+    for (let i = 0; i < s.length; i++) {
+      const c = s[i];
+      if (str) { if (c === "\\") i++; else if (c === '"') str = false; continue; }
+      if (c === '"') str = true;
+      else if (c === "{") open.push("}"); else if (c === "[") open.push("]");
+      else if ((c === "}" || c === "]") && open.pop() !== c) return "";
+    }
+    return str || open.length !== 1 ? "" : s + open[0];
+  }
   // The JSON object in a model's answer: the whole text, a ```json block, or the outermost { … }
   function extractJson(text) {
     const t = String(text || "").trim();
     const tries = [t];
     const fence = t.match(/```(?:json)?\s*([\s\S]*?)```/i); if (fence) tries.push(fence[1]);
     const a = t.indexOf("{"), b = t.lastIndexOf("}"); if (a >= 0 && b > a) tries.push(t.slice(a, b + 1));
+    if (a >= 0 && b > a && /^\s*(```)?\s*$/.test(t.slice(b + 1))) { const s = closed(t.slice(a, b + 1)); if (s) tries.push(s); }
     for (const s of tries) { try { const o = JSON.parse(s); if (o && typeof o === "object") return o; } catch (e) { /* the next */ } }
     throw AiError("The answer did not contain the JSON asked for. Try again, or pick a stronger model in AI settings.");
   }
