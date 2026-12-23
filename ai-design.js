@@ -123,10 +123,12 @@
     return "Answer with JSON only, no prose around it:\n"
       + '{"title": "short title", "rails": {"B+": 300}, '
       + '"parts": [{"ref": "R1", "type": "resistor", "block": "Input stage", "values": {"r": "100k", "w": "0.5"}, "pins": {"1": "IN", "2": "GND"}}], '
-      + '"targets": {"power_w": 4, "thd_pct": 5, "gain_db": 30}, '
+      + '"targets": {"power_w": 4, "thd_pct": 5, "gain_db": 30, "osc_hz": 1000000, "osc_net": "ANT", "am_pct": 50, "harmonics_db": 30}, '
       + '"summary": "what you designed and the key numbers you expect (B+, bias, gain, power)"}\n'
       + "Rules:\n"
-      + "- targets: only what the request asks for in numbers: power_w (the output power into the load, at thd_pct % THD; 5 when no THD is named) and gain_db (from the generator to the output). The CAD measures them with a power sweep and sends a miss back. Leave targets out when no power or gain is asked for.\n"
+      + "- targets: only what the request asks for in numbers: power_w (the output power into the load, at thd_pct % THD; 5 when no THD is named) and gain_db (from the generator to the output). The CAD measures them with a power sweep and sends a miss back. Leave targets out when none of them applies.\n"
+      + "- targets for a circuit that makes its own signal (an oscillator, a timer, a multivibrator, a radio transmitter, a tone or function generator): ALWAYS give osc_hz, the frequency it is to run at (yours when the request names none), and osc_net, the net its signal comes out on. The CAD runs it over time and tells you whether it starts, at what frequency and level: the steady-state simulation and the Checks leave an oscillator at rest and do not show it. "
+      + "Add am_pct when an audio signal modulates its amplitude (the depth you aim at with the generator's level), and harmonics_db for a radio transmitter's antenna (how far below the carrier every harmonic is to be: 30 or more, which takes a low-pass filter at the output, not a tank alone). A sketch's outputs (a microcontroller) are no osc_net.\n"
       + "- Keep the keys in this order (title, rails, parts, targets, summary) and the parts in signal order, input first: the CAD draws each part on the sheet as soon as it arrives.\n"
       + "- type is one of the library's part types below; values use only that type's value keys, with SI prefixes (100k, 47u, 2.2M) or one of the listed options; a tube's values are {\"tube\": \"EL84\"} plus \"connection\": \"triode\" for a pentode wired as a triode.\n"
       + "- pins maps EVERY pin id of the part to a net name (a microcontroller board: only the pins it uses). Pins on the same net are connected. GND is ground. A pin left unused on purpose (a transformer's centre tap, a spare relay contact) is \"NC\": it is drawn unconnected. Use short net names that say what the net is (IN, G1, A1, K1, OUT, FB, B+, B2): a net between parts far apart on the drawing (a feedback loop, a probe) is shown as two labels with its name.\n"

@@ -27,7 +27,7 @@ window.HELP_MEDIA = {
   "board-thermal": {"w":1440,"h":900,"ru":true},
   "cad-screen": {"w":1440,"h":900,"ru":true},
   "checks": {"w":1440,"h":900,"ru":true},
-  "dlg-ai-design": {"w":644,"h":900,"ru":true},
+  "dlg-ai-design": {"w":644,"h":684,"ru":true},
   "dlg-ai-settings": {"w":584,"h":342,"ru":true},
   "dlg-export": {"w":544,"h":257,"ru":true},
   "dlg-keys": {"w":744,"h":798,"ru":true},

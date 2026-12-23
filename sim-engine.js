@@ -3288,6 +3288,7 @@
   // (PULSE, PWL, EXP, SIN's delay), and the step after one is a tenth of the shorter piece either side.
   //   opts: { tStop, tStart (saved from), maxStep (tStop/500 by default), uic (start from zero),
   //           ic: { node: volts } (held at the operating point, or set at the start with uic),
+  //           kick (volts: the nodes nudged off the operating point by up to this, to start an oscillator),
   //           reltol (1e-3), vntol (1e-4 V), maxValues (values kept: past it every other point
   //           is dropped), currents (also record every part's terminal currents), budgetMs, onProgress(f) }
   //   returns { ok, t: Float64Array, nodes: [null, Float32Array per node], currents: { id: Float32Array }
@@ -3353,6 +3354,9 @@
       x = dc.x.slice(0, n);
       circ.stats.dc += c0 === circ ? 0 : c0.stats.dc;
       if (c0 !== circ && c0.dig) circ.dig = c0.dig;
+      // a nudge: every node a few millivolts off, each by its own share, so an oscillator leaves the balance
+      // its operating point is (nothing in a simulation is ever noisy enough to do it)
+      if (opts.kick > 0) x = x.map((v, k) => (k < nv ? v + opts.kick * (((k + 1) * 0.6180339887) % 1 * 2 - 1) : v));
     }
     // logic: from its state at DC (with uic, settled on the starting voltages), its sources started
     const dig = circ.dig;
