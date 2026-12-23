@@ -2047,7 +2047,7 @@
   <script src="hints.js?v=dev"></script>
   <script src="icons.js?v=dev"></script>
   <!-- the Russian dictionaries load only when the interface is Russian (i18n.js loads them when switched) -->
-  <script>try { if (localStorage.getItem("tubecad_lang") === "ru") document.write('<script src="i18n-ru.js?v=dev"><\/script><script src="i18n-hints-ru.js?v=dev"><\/script>'); } catch (e) { /* no storage: English */ }</script>
+  <script>window.I18N_PARTS = true; try { if (localStorage.getItem("tubecad_lang") === "ru") document.write('<script src="i18n-ru.js?v=dev"><\/script><script src="i18n-info-ru.js?v=dev"><\/script><script src="i18n-hints-ru.js?v=dev"><\/script>'); } catch (e) { /* no storage: English */ }</script>
   <script src="about.js?v=dev"></script>
   <script src="i18n.js?v=dev"></script>
   <script src="windows.js?v=dev"></script>

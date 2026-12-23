@@ -6,6 +6,21 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.443.0] - 2026-12-24
+
+The explanations under a selected part, in Russian.
+
+### Added
+- With the interface in Russian, the explanation under a selected part in the inspector (what the part is, how it works,
+  what is modelled and what is not, how to wire it, the sketch lines for it) is Russian for every part and model of the
+  library, with that part's own values and units in it. Until now these were mostly English.
+
+### Fixed
+- The explanation of the Noctua fans no longer says "undefined dB(A)"; a fan without a noise figure in
+  the library shows none.
+- Selecting a TA7642 AM radio IC stopped the inspector half way: its explanation and buttons did not appear.
+- The explanation of a power transformer without a centre tap had a stray space before a comma.
+
 ## [3.442.0] - 2026-12-24
 
 LEDs, thyristors, triacs and relays from their datasheets, tried on real ones.

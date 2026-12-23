@@ -5134,7 +5134,7 @@
   // on its own, # standing for a number. A note is translated only when every phrase of it is known, so it
   // never comes out half English; names (Philips, Tower Pro) and units take care of themselves.
   const NOTES = {
-      "disc Ø# mm": "диск Ø# мм", "axial Ø#×# mm": "аксиальный Ø#×# мм", "empty": "пусто", "up to # m": "до # м", "# V mains": "сеть # В", "for # V mains": "для сети # В", "for # V mains with margin": "для сети # В с запасом", "# readings a second": "# измерений в секунду", "high": "высокий уровень", "high while touched": "высокий, пока касаются",
+      "disc Ø# mm": "диск Ø# мм", "USSR": "СССР", "axial Ø#×# mm": "аксиальный Ø#×# мм", "empty": "пусто", "up to # m": "до # м", "# V mains": "сеть # В", "for # V mains": "для сети # В", "for # V mains with margin": "для сети # В с запасом", "# readings a second": "# измерений в секунду", "high": "высокий уровень", "high while touched": "высокий, пока касаются",
       "and a transistor or # Ω in series": "и транзистор или # Ом последовательно", "takes almost no current": "почти не потребляет ток", "#N#A in TO-#": "#N#A в TO-#", "readings a second": "измерений в секунду", "On the board": "На плате", "footprint and #D model": "посадочное место и #D-модель", "none": "нет", "series resistance": "последовательное сопротивление",
       "series inductance": "последовательная индуктивность", "open": "разомкнут", "Off": "Выкл.", "# V heater": "нагреватель # В", "normally open": "нормально разомкнутый",
       "normally closed": "нормально замкнутый", "mercury rectifiers": "ртутные выпрямители", "Type #": "Тип #", "short": "короткий", "long": "длинный",

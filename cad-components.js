@@ -7601,7 +7601,7 @@
         const mains = m.taps.every(t => t < 150) ? ` It has a ${m.taps.join(" / ")} V primary only: on 230 V mains it needs a step-down transformer.` : "";
         return `${m.name}: ${m.rated} under load, ${extra}, heaters ${m.heaters} (not simulated; the inspector and Checks compare them with the tubes on the sheet). ` +
           `${h.tap} V on the primary gives ${h.nlv.toFixed(1)} V ${half} at no load${m.ct ? ` (${(h.nlv * 2).toFixed(1)} V CT)` : " (for a bridge rectifier)"}. ` +
-          `DCR ${(h.rHalf).toFixed(1)} Ω ${m.ct ? "per half" : ""}, primary ${h.rPri.toFixed(2)} Ω; magnetizing ${h.lPri.toFixed(1)} H. ${m.note ? m.note[0].toUpperCase() + m.note.slice(1) + ". " : ""}Wire an AC mains source to the primary.${mains}`;
+          `DCR ${(h.rHalf).toFixed(1)} Ω${m.ct ? " per half" : ""}, primary ${h.rPri.toFixed(2)} Ω; magnetizing ${h.lPri.toFixed(1)} H. ${m.note ? m.note[0].toUpperCase() + m.note.slice(1) + ". " : ""}Wire an AC mains source to the primary.${mains}`;
       },
       partNo: c => (POWER_TX[c.params.model] ? c.params.model : ""),
       build: (c, net, alloc, out) => {
@@ -9683,7 +9683,7 @@
       fields: [{ key: "model", label: "Fan", kind: "select", wide: true, options: () => Object.entries(FANS).map(([k, m]) => [k, `${k} · ${m.use}`]) }],
       info: c => {
         const m = fanModel(c), id = FANS[c.params.model] ? c.params.model : "NF-A4x10-FLX";
-        return `${id} (${m.use}): ${m.size} mm, ${m.v} V, ${fmtEng(m.i, "A", 2)} and ${m.rpm} turns a minute at full speed${m.air ? `, ${m.air} m³/h, ${m.noise} dB(A)` : ""}. Inside is a brushless motor with its own driver: it runs one way only, and its speed follows its voltage from about ${m.vstart} V up. `
+        return `${id} (${m.use}): ${m.size} mm, ${m.v} V, ${fmtEng(m.i, "A", 2)} and ${m.rpm} turns a minute at full speed${m.air ? `, ${m.air} m³/h${m.noise ? `, ${m.noise} dB(A)` : ""}` : ""}. Inside is a brushless motor with its own driver: it runs one way only, and its speed follows its voltage from about ${m.vstart} V up. `
           + (m.wires >= 3 ? "The tach wire is an open collector that goes low twice a turn: pull it up (10 kΩ to the board's 5 V or 3.3 V, or INPUT_PULLUP) and count its falls: turns a minute = pulses a second × 30. " : "")
           + (m.wires === 4 ? `The PWM wire sets its speed by the duty of a 25 kHz signal (Intel's 4-wire fan spec): ${m.min} turns a minute at 20 % or less${m.stop0 ? ", stopped at 0 %" : ""}, full speed at 100 %, and full speed when it is left open (the fan pulls it up itself). Drive it from an open-collector transistor or straight from a pin; an Arduino Uno's timer 1 makes 25 kHz with ICR1 = 320. ` : "To slow it down lower its voltage (a transistor or a buck converter): PWM on its supply makes a 3-wire fan's tach unreadable. ")
           + `It takes up to about ${fmtEng(1.4 * m.i, "A", 2)} while it speeds up, and comes to speed in about ${(m.tm * 3).toFixed(1)} s. Here it is its supply current (more as it turns faster), its tach and its PWM input; its blades turn in Run live.`;
@@ -11383,7 +11383,7 @@
     // detected audio at 10 mV in (30 % modulation), 3 mV at 600 µV
     ta7642: {
       name: "AM radio IC (TA7642)", prefix: "U", group: "Integrated circuits", bbox: [-40, -20, 40, 30],
-      defaults: {},
+      defaults: {}, fields: [],
       pins: () => [{ id: "IN", x: -40, y: 0, name: "input (pin 2): the tuned coil, its DC through about 100 kΩ from the output", t: "IN" }, { id: "OUT", x: 40, y: 0, name: "output and supply (pin 3): 1.2–1.6 V through about 1 kΩ", t: "OUT" }, { id: "GND", x: 0, y: 30, name: "ground (pin 1)", t: "GND" }],
       pinNumbers: () => ({ GND: "1", IN: "2", OUT: "3" }),
       value: () => "TA7642",

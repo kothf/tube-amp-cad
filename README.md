@@ -2438,7 +2438,8 @@ times (a slow laptop): 3.2 s before 3.407.0, 1.5 s after; on a 20 Mbit/s link
 - the parts panel draws a part's symbol when its row comes near the panel's
   view (`IntersectionObserver` in `cad-palette.js`), not all 600-odd at start,
   which took a third of the start;
-- the Russian dictionaries (`i18n-ru.js`, `i18n-hints-ru.js`, about 1.1 MB)
+- the Russian dictionaries (`i18n-ru.js`, `i18n-hints-ru.js`, and
+  `i18n-info-ru.js` for the circuit editor alone, almost 2 MB together)
   load only when the interface is Russian: each page writes their script tags
   at its start only if `tubecad_lang` is `ru`, and `I18n.set("ru")` fetches
   them before switching (`I18n.dictionaries()`). Texts other scripts add to
