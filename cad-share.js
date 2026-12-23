@@ -74,7 +74,7 @@
     let json;
     try { json = new TextDecoder().decode(await pipe(bytes, new DecompressionStream("deflate-raw"))); }
     catch (e) { throw new Error("the link is damaged or cut short"); }
-    return expand(JSON.parse(json));
+    try { return expand(JSON.parse(json)); } catch (e) { throw new Error("the link is damaged or cut short"); }
   }
   // the packed design in an address's #fragment ("#c=…", also among other #a=b&c=… pairs), or null
   function fromHash(hash) {

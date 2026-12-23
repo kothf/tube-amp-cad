@@ -91,7 +91,7 @@
       if (m.version !== undefined && m.version !== VERSION) status("bad", `The Circuit CAD runs another version (${(m.version || "?").replace("?v=", "")}): reload both tabs.`);
       S.linked = true;
       if (m.cad && !S.cadId) { S.cadId = m.cad; keepCadInUrl(); }
-      if (m.replace) { clearTimeout(saveTimer); S.gen = m.gen; S.board = B.normaliseBoard(m.board); S.history = []; S.hIndex = -1; S.sel = null; S.route = null; }
+      if (m.replace) { clearTimeout(saveTimer); S.gen = m.gen; S.lost = B.leftOut(m.board); S.board = B.normaliseBoard(m.board); S.history = []; S.hIndex = -1; S.sel = null; S.route = null; }
       // imported SPICE tubes of the circuit: their socket and pinout come with them
       if (window.SpiceModel && Array.isArray(m.netlist.tubes)) m.netlist.tubes.forEach(t => { try { SpiceModel.register(t); } catch (e) { /* a built-in of that name */ } });
       S.raw = m.netlist; S.netlist = B.withHeaters(S.raw, S.board.rules);
@@ -204,6 +204,8 @@
     S.conn = S.fills.some(f => !f.tear) ? B.connectivity(S.board, S.model.pads, S.fills, star) : c0;
     S.amps = B.netCurrents(S.netlist);
     S.drcBase = B.drc(S.board, S.model, S.conn, S.hv, S.fills, S.netlist);
+    // the file's board was damaged: what it lost stays in the rule check while this board is open
+    if (S.lost) S.drcBase.push({ kind: "damaged", x: 0, y: 0, msg: `The file's board is damaged. Left out: ${S.lost}` });
     thermalNotes(); thermalLater();
   }
   function checkSync() {
@@ -1724,7 +1726,7 @@
   // ---------------------------------------------------------------------------
   // Drawing (millimetres, scaled by the view)
   // ---------------------------------------------------------------------------
-  const NOTE = ["unplaced", "check", "class", "silk", "dangling", "stopper", "coupling", "heat", "thermal", "support"];
+  const NOTE = ["damaged", "unplaced", "check", "class", "silk", "dangling", "stopper", "coupling", "heat", "thermal", "support"];
   const errors = () => S.drc.filter(d => !NOTE.includes(d.kind)).length;
   // the drawing of the board: render() asks for a frame (board-draw.js)
   const { attachCanvas, render } = BoardDraw({ $, B, COLORS, NOTE, S, classOf, errors, isSel, measureCard, measureResult, netOfTrack, partBox, routeTail, sheetPlace, snap, snapPoint, snapY, trackSelected, consDraw: (c, px, mark) => { thermal2dDraw(c); cons.draw(c, px, mark); dimui.draw(c, px); sketch.draw(c, px); } });

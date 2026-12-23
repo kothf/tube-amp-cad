@@ -496,6 +496,12 @@
     const T = topo();
     if (!hasCircuit()) { S.sim.result = null; S.sim.error = null; setStatus("idle", "Empty sheet"); broadcast(); render(); setTimeout(flushSimWaiters, 0); return; }
     if (!T.hasGround) { S.sim.result = null; S.sim.error = "Add a ground symbol to simulate"; setStatus("warn", S.sim.error); broadcast(); render(); updateInspector(); setTimeout(flushSimWaiters, 0); return; }
+    // a value that is none: named, instead of a run that fails or answers for another circuit
+    const bad = badValues();
+    if (bad.length) {
+      cancelRun(); S.sim.result = null; S.sim.error = bad.slice(0, 3).map(b => b.msg).join("; ") + (bad.length > 3 ? `; and ${bad.length - 3} more` : "");
+      setStatus("error", S.sim.error); broadcast(); render(); updateInspector(); setTimeout(flushSimWaiters, 0); return;
+    }
     if (S.sim.busy) {
       // a full run is long: a new request replaces it; quick runs queue
       if (S.sim.mode === "full" || mode === "full") cancelRun();
@@ -3023,6 +3029,7 @@
     const T = topo();
     const issues = [];
     if (hasCircuit() && !T.hasGround) issues.push("No ground symbol.");
+    badValues().forEach(b => issues.push(b.msg + "."));
     const open = [];
     const ncWired = [];
     S.comps.forEach(c => { if (c.type === "scope") return; const nc = ncPins(c); compPins(c).forEach(p => { if (nc.has(p.id)) { if (T.pinConnected.get(c.id + ":" + p.id)) ncWired.push(`${c.label || LIB[c.type].name}.${p.id}`); return; } if (!T.pinConnected.get(c.id + ":" + p.id)) { if (c.type === "opt_pp" && (p.id === "U1" || p.id === "U2")) return; if (c.type === "opamp" && (p.id === "1" || p.id === "8")) return; if (c.type === "mcu" && (p.id !== "GND" || T.boardGround)) return;   /* a board on USB with no ground symbol: its GND is the ground */ if (c.type === "lcd" && !/^(VSS|VDD|GND|VCC)$/.test(p.id)) return; if (c.type === "chip" && (CadLib.busChip(c).open || []).includes(p.id)) return; if (c.type === "relay" && /^\d[24]$/.test(p.id) && T.pinConnected.get(c.id + ":" + p.id[0] + "1") && T.pinConnected.get(c.id + ":" + p.id[0] + (p.id[1] === "2" ? "4" : "2"))) return; /* a changeover contact's unused throw */ if (c.type === "l298n" && (p.id === "ENA" || p.id === "ENB" || (p.id === "5V" && c.params.reg !== "off") || [["IN1", "IN2", "OUT1", "OUT2"], ["IN3", "IN4", "OUT3", "OUT4"]].some(b => b.includes(p.id) && b.every(k => !T.pinConnected.get(c.id + ":" + k))))) return; if (c.type === "motorpot" && /^(1b|2b|Wb)$/.test(p.id) && ["1b", "2b", "Wb"].every(k => !T.pinConnected.get(c.id + ":" + k))) return; if (c.type === "stepdrv" && (/^(EN|MS[123])$/.test(p.id) || (p.id === "VDD" && c.params.model === "DRV8825"))) return; if (c.type === "fan" && (p.id === "TACH" || p.id === "PWM")) return; /* a fan runs flat out with PWM open, as its spec says */ if (c.type === "optenc" && p.id === "Z") return; if (c.type === "encoder" && (p.id === "S1" || p.id === "S2") && !T.pinConnected.get(c.id + ":S1") && !T.pinConnected.get(c.id + ":S2")) return; open.push(`${c.label || LIB[c.type].name}.${p.id}`); } }); });
@@ -4192,11 +4199,15 @@
   async function openSharedLink() {
     if (!window.CadShare) return;
     const packed = CadShare.fromHash(location.hash), id = CadShare.shortFromHash(location.hash);
-    if (!packed && !id) return;
+    if (!packed && !id) {
+      // a share link whose text got lost on the way (#c= or #s= with nothing usable after it)
+      if (/^#(.*&)?[cs]=/.test(location.hash)) setStatus("error", "Could not open the shared link: it is damaged or cut short. Ask for it again", null, 8000);
+      return;
+    }
     try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* file:// in some browsers */ }
     let d;
     try { d = await CadShare.unpack(packed || await CadShare.fetchShort(id, location.origin)); if (!d || d.app !== "TubeAmpCAD") throw new Error("not a Tube Amp CAD design"); }
-    catch (err) { setStatus("error", "Could not open the shared link: " + err.message); return; }
+    catch (err) { setStatus("error", "Could not open the shared link: " + err.message, null, 8000); return; }
     openDesign(d, "the design from this link", true);
   }
   // a design (as File › Save writes it) onto the sheet, untitled; `ask`: first ask if a circuit is there
@@ -4377,6 +4388,20 @@
   // a circuit read from a file, checked before it takes the place of the one on the sheet: what cannot be drawn
   // is refused with the reason, what has one sensible reading is put right (an id missing or used twice: the
   // wires go by position, so a new one loses nothing)
+  const isValueField = f => f.kind === "eng" || f.kind === "number" || f.kind === "level";
+  /** the values on the sheet no part can have, from a damaged or hand-edited file: text where a number
+      belongs, a negative resistance → [{ id, msg }]. The inspector refuses to take them. */
+  function badValues() {
+    const out = [];
+    S.comps.forEach(c => (LIB[c.type].fields || []).forEach(f => {
+      if (!isValueField(f) || (f.when && !f.when(c))) return;
+      const v = c.params[f.key], who = `${c.label || LIB[c.type].name}: ${f.label}`;
+      if (v === undefined || v === "") return;
+      if (typeof v !== "number" || !Number.isFinite(v)) out.push({ id: c.id, msg: `${who} “${String(v).slice(0, 24)}” is not a number` });
+      else if (v < 0 && f.kind === "eng" && !(f.signed || f.magnitude || f.optional || f.key === "v" || f.key === "offset")) out.push({ id: c.id, msg: `${who} cannot be negative (${fmtEng(v, f.unit || "")})` });
+    }));
+    return out;
+  }
   function soundCircuit(d) {
     const obj = x => !!x && typeof x === "object" && !Array.isArray(x), num = v => typeof v === "number" && Number.isFinite(v);
     if (!obj(d) || !Array.isArray(d.comps) || !Array.isArray(d.wires)) throw new Error("not a Tube Amp CAD file");
@@ -4388,6 +4413,8 @@
       c.rot = num(c.rot) ? Math.round(c.rot) & 3 : 0;
       if (c.label === undefined || c.label === null) c.label = "";
       c.params = Object.assign({}, LIB[c.type].defaults, c.params);
+      // a value written as text ("4.7k", "4700"): the number it stands for; what is none stays, and is named (badValues)
+      (LIB[c.type].fields || []).forEach(f => { const v = c.params[f.key]; if (isValueField(f) && typeof v === "string" && v.trim()) { const n = parseEng(v); if (Number.isFinite(n)) c.params[f.key] = n; } });
       free(c, "c");
     });
     d.wires.forEach((w, i) => { if (!obj(w) || ![w.x1, w.y1, w.x2, w.y2].every(num)) throw new Error(`the file is damaged: wire ${i + 1} cannot be read`); });
@@ -4416,6 +4443,8 @@
       if (revisions && d.revLink) revisions.relink(d.revLink);   // a file saved from a revision: its chip comes back
       commit(); convertDesignators(d); fitOpened(); markClean();
       sendBoardNetlist(true);                 // an open board window switches to this file's board
+      const lost = window.BoardCore ? BoardCore.leftOut(d.board) : "";
+      if (lost) setStatus("warn", `Opened ${name || "the file"}, but its board is damaged. Left out: ${lost}`, null, 8000);
       return true;
     } catch (err) { setStatus("error", `Could not open ${name || "file"}: ` + (err instanceof SyntaxError ? "not a Tube Amp CAD file, or damaged" : err.message), null, 5000); return false; }
   }

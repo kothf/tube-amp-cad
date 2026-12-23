@@ -355,6 +355,8 @@
           return null;
         }
         const res = KicadImport.importProject(files);
+        // nothing drawn in it: say so before it replaces a circuit
+        if (!res.report.parts && !(res.report.board && res.report.board.parts) && !confirm(`KiCad project ${res.name} is empty: it has no parts.\n\nOpen it anyway?`)) return null;
         if (!cad.openDesign(res.design, "KiCad project " + res.name, true)) return null;
         if (res.design.board) { boardNames(res.report); cad.storeBoard(S.board); cad.sendBoardNetlist(true); }
         cad.setName(res.name + ".json");

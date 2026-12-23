@@ -31,7 +31,7 @@
       const dh = $("drc"), list = S.drc.slice().sort((a, b) => NOTE.includes(a.kind) - NOTE.includes(b.kind) || String(a.kind).localeCompare(String(b.kind)));
       $("drc-count").textContent = list.length ? String(list.length) : "";
       // grouped by kind once the list grows: errors first, then warnings
-      const KN = { ...CHECK_NAMES, unplaced: "Parts not placed", check: "To check", short: "Shorts", edge: "Board edge" }, grouped = list.length > 6;
+      const KN = { ...CHECK_NAMES, damaged: "Damaged file", unplaced: "Parts not placed", check: "To check", short: "Shorts", edge: "Board edge" }, grouped = list.length > 6;
       let lastK = null;
       dh.innerHTML = list.length ? list.slice(0, 200).map((d, i) => {
         const head = grouped && d.kind !== lastK ? `<div class="drc-group"><span>${esc(KN[d.kind] || d.kind)}</span><span>${list.filter(x => x.kind === d.kind).length}</span></div>` : ""; lastK = d.kind;

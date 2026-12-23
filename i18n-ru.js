@@ -3717,6 +3717,9 @@
     "The circuit run from its operating point (or from zero) for as long as you set, at the steps it needs: start-up, pulses and steps, oscillators, switching supplies; or a DC sweep of a supply, a part's value or the temperature. Any net, current or expression plotted, with measurements": "Схема, запущенная из рабочей точки (или с нуля) на заданное время с нужным ей шагом: включение, импульсы и ступеньки, генераторы, импульсные источники; или развёртка по постоянному току: источник, номинал детали или температура. Любая цепь, ток или выражение на графике, с измерениями",
     "No parts yet. Place resistors, capacitors, tubes, transformers… and they are listed here.": "Деталей пока нет. Поставьте резисторы, конденсаторы, лампы, трансформаторы… и они появятся здесь.",
     "Browser storage is full or blocked: this circuit will not be here after a reload. Save it to a file (Ctrl+S)": "Хранилище браузера заполнено или закрыто: после перезагрузки этой схемы здесь не будет. Сохраните её в файл (Ctrl+S)",
+    "Damaged file": "Повреждённый файл", "it is damaged or cut short. Ask for it again": "она повреждена или обрезана. Попросите прислать её ещё раз",
+    "the link is damaged or cut short": "ссылка повреждена или обрезана", "the link is damaged (not base64)": "ссылка повреждена (не base64)", "not a Tube Amp CAD design": "это не проект Tube Amp CAD",
+    "Twin Diode, separate cathodes (detector)": "Двойной диод с раздельными катодами (детекторный)", "Twin Triode (VFD structure, filament cathode)": "Двойной триод (конструкция ВЛИ, катод прямого накала)",
     "Client ID": "Идентификатор клиента", "Client Secret": "Секретный ключ клиента",
     "Tube Amp CAD release (Help ▾ → About)": "Версия Tube Amp CAD (Справка ▾ → О программе)",
     "Find part numbers asks Mouser for its own number, stock and price of each line's part. It needs your own free key: sign in at": "«Найти номера деталей» запрашивает у Mouser его номер, наличие и цену детали каждой строки. Нужен ваш бесплатный ключ: войдите на",
@@ -4115,6 +4118,7 @@
   const ruBootFail = s => s.replace("the chip waits in its bootloader for an upload", "микросхема ждёт загрузки в загрузчике").replace("the chip sets its flash supply to 1.8 V and cannot read its program", "микросхема ставит питание флеш-памяти 1,8 В и не может прочитать программу")
     .replace("the chip does not start its program", "микросхема не запускает программу").replace("the chip tries to start from an SD card", "микросхема пытается запуститься с SD-карты");
   const patterns = [
+    [/^(.+); and (\d+) more$/, (m, a, n) => { const t = a.split("; ").map(x => root.I18n && root.I18n.ru(x)); return t.every(Boolean) ? `${t.join("; ")}; и ещё ${n}` : null; }],
     [/^Δ vs (.+)$/, "Δ от $1"],
     [/^Saved (.+-build-report\.pdf) \((\d+) pages, (\d+) kB\)$/, "Сохранён $1 (страниц: $2, $3 кБ)"],
     [/^Build report: the circuit does not simulate \((.+)\)$/, "Отчёт о сборке: схема не рассчитывается ($1)"],
@@ -4694,6 +4698,7 @@
     [/^example · (.+)$/, "пример · $1"], [/^file · (.+)$/, "файл · $1"], [/^last opened or saved (.+)$/, "последнее открытие или сохранение: $1"],
     [/^Could not read (.+) \((.+)\)\. Opened the copy kept from (\S+) · Save as… writes it to a file$/, (m, n, why, t) => `Не удалось прочитать ${n} (${({ "the file is no longer there": "файла больше нет", "permission refused": "доступ не разрешён", "the browser kept no link to the file": "браузер не сохранил ссылку на файл", "this browser cannot open a file by itself": "этот браузер не умеет открывать файл сам" })[why] || why}). Открыта копия от ${t} · Сохранить как… запишет её в файл`],
     [/^Could not reopen (.+) \((.+)\) and no copy of it is kept: removed from Recent files\. File ▾ → Open… finds it$/, (m, n, why) => `Не удалось открыть ${n} снова (${why}), копии нет: убран из недавних файлов. Найдите его через Файл ▾ → Открыть…`],
+    [/^Opened (.+), but its board is damaged\. Left out: (.+)$/, (m, f, l) => `Открыт ${f}, но плата в нём повреждена. Пропущено: ${ruLeftOut(l)}`],
     [/^Opened (.+)$/, (m, what) => `Открыто: ${what.replace(/^the example /, "пример ")}`],
     [/^Sheet (\d+)$/, "Лист $1"],
     [/^Sheet (\d+) · (.+)$/, "Лист $1 · $2"],
@@ -5023,6 +5028,20 @@
     [/^([A-Z]{1,4}\d+(?:\.\d+)?) ([a-z].+)$/, (m, ref, field) => { const t = ruField(field); return t === null ? null : `${ref}: ${t}`; }],
     [/^(\d+) of (\d+) lines have a maker's part number(.*)$/s, (m, a, b, rest) => `Артикул производителя есть у строк: ${a} из ${b}${rest}`],
     [/^The anode warms to it over a couple of minutes \(time constant about (\d+) s\)\. From about 525 °C, twice its rated dissipation, it glows red \(red-plating\), drawn so on the sheet\.$/, "Анод прогревается до неё за пару минут (постоянная времени около $1 с). Примерно с 525 °C, при удвоенной номинальной рассеиваемой мощности, он светится красным; так он и нарисован на листе."],
+    // notes in part names: the maker's and the model's names stay
+    [/^(\S+) · (white|grey|black) at ([\d.]+) mm$/, (m, n, c, d) => `${n} · ${{ white: "белое", grey: "серое", black: "чёрное" }[c]} на ${d.replace(".", ",")} мм`],
+    [/^(\S+) · hold ([\d.]+) s$/, (m, n, t) => `${n} · удержание ${t.replace(".", ",")} с`],
+    [/^(\S+) · magnet at ([\d.]+) mm$/, (m, n, d) => `${n} · магнит на ${d.replace(".", ",")} мм`],
+    [/^RGB LEDs ×(\d+), (stick|ring) \((.+)\)$/, (m, n, k, t) => `RGB-светодиоды ×${n}, ${k === "ring" ? "кольцо" : "линейка"} (${t})`],
+    [/^(.+) cement, ([\d.]+) W, ([\d.]+) × ([\d.]+) mm$/, (m, n, w, l, d) => `${n}, керамический, ${w} Вт, ${l} × ${d} мм`],
+    [/^(.+) aluminium housed, ([\d.]+) W on a heat sink \(([\d.]+) W in free air\)$/, "$1, в алюминиевом корпусе, $2 Вт на радиаторе ($3 Вт на воздухе)"],
+    [/^(.+) · (clamp, solder lugs|snap-in) (Ø\d+×\d+) · (\d+) mA$/, (m, n, k, d, i) => `${n} · ${k === "snap-in" ? "защёлкивающиеся выводы" : "хомут, выводы под пайку"} ${d} · ${i} мА`],
+    [/^Shield, (.*) ?\(skirted socket\)$/, (m, z) => `Экран${z.trim() ? ", " + z.trim() : ""} (панель с юбкой)`],
+    // values a part cannot have, a damaged board, an empty project
+    [/^(.+?): (.+) “(.*)” is not a number(\.?)$/, (m, p, f, v, dot) => `${p}: ${ruFieldName(f)} «${v}» — не число${dot}`],
+    [/^(.+?): (.+) cannot be negative \((.+)\)(\.?)$/, (m, p, f, v, dot) => `${p}: ${ruFieldName(f)} — отрицательное значение недопустимо (${v})${dot}`],
+    [/^The file's board is damaged\. Left out: (.+)$/, (m, l) => `Плата в файле повреждена. Пропущено: ${ruLeftOut(l)}`],
+    [/^Could not open the shared link: (.+)$/, (m, why) => `Не удалось открыть ссылку: ${root.I18n.ru(why) || why}`],
     // a file that cannot be read, a value that is none
     [/^Could not open (.+?): (the file is damaged: .+|not a Tube Amp CAD file, or damaged.*)$/, (m, f, why) => `Не удалось открыть ${f}: ${root.I18n.ru(why) || why}`],
     [/^the file is damaged: (.+) has no place on the sheet$/, "файл повреждён: у детали $1 нет места на листе"],
@@ -5031,6 +5050,269 @@
     [/^“(.*)” is not a value for this field: type a number such as 4\.7k, 4k7, 100n or 47u\. The old value stays\.$/, "«$1» — не значение для этого поля: введите число, например 4.7k, 4k7, 100n или 47u. Прежнее значение остаётся."],
     [/^Designators used by more than one part: (.+?) \(change one in its inspector, or Renumber designations\)$/, "Обозначения стоят у нескольких деталей: $1 (измените одно в инспекторе или перенумеруйте обозначения)"]
   ];
+  // The notes of the models in the parts' lists ("J113 · 35 V · switch, mute, current source"): each phrase
+  // on its own, # standing for a number. A note is translated only when every phrase of it is known, so it
+  // never comes out half English; names (Philips, Tower Pro) and units take care of themselves.
+  const NOTES = {
+      "disc Ø# mm": "диск Ø# мм", "axial Ø#×# mm": "аксиальный Ø#×# мм", "empty": "пусто", "up to # m": "до # м", "# V mains": "сеть # В", "for # V mains": "для сети # В", "for # V mains with margin": "для сети # В с запасом", "# readings a second": "# измерений в секунду", "high": "высокий уровень", "high while touched": "высокий, пока касаются",
+      "and a transistor or # Ω in series": "и транзистор или # Ом последовательно", "takes almost no current": "почти не потребляет ток", "#N#A in TO-#": "#N#A в TO-#", "readings a second": "измерений в секунду", "On the board": "На плате", "footprint and #D model": "посадочное место и #D-модель", "none": "нет", "series resistance": "последовательное сопротивление",
+      "series inductance": "последовательная индуктивность", "open": "разомкнут", "Off": "Выкл.", "# V heater": "нагреватель # В", "normally open": "нормально разомкнутый",
+      "normally closed": "нормально замкнутый", "mercury rectifiers": "ртутные выпрямители", "Type #": "Тип #", "short": "короткий", "long": "длинный",
+      "# springs": "пружин: #", "input and output grounded": "вход и выход заземлены", "input grounded": "вход заземлён", "output insulated": "выход изолирован",
+      "input insulated": "вход изолирован", "output grounded": "выход заземлён", "input and output insulated": "вход и выход изолированы", "horizontal": "горизонтально",
+      "open side up": "открытой стороной вверх", "open side down": "открытой стороной вниз", "vertical": "вертикально", "connectors up": "разъёмами вверх",
+      "connectors down": "разъёмами вниз", "on end": "на торце", "input up": "входом вверх", "output up": "выходом вверх", "# V in": "вход # В",
+      "#–# V DC in": "вход #–# В пост.", "# A # V AC out": "выход # А # В перем.", "zero-cross": "включение в нуле", "PCB SSR": "твердотельное реле на плату",
+      "panel SSR": "твердотельное реле на панель", "SPDT power relay": "силовое реле, один переключающий контакт",
+      "DPDT signal relay": "сигнальное реле, два переключающих контакта", "SPST power relay": "силовое реле, один замыкающий контакт", "# A at # V AC": "# А при # В перем.",
+      "# A at # V DC": "# А при # В пост.", "gold-clad contacts": "позолоченные контакты", "tremolo": "тремоло", "compressors": "компрессоры",
+      "channel switching": "переключение каналов", "wide range": "широкий диапазон", "photo-FET": "фотополевой транзистор", "fast": "быстрый", "switching": "коммутация",
+      "#″ guitar speaker": "гитарный динамик #″", "#″ full-range hi-fi": "широкополосный hi-fi динамик #″", "#″ hi-fi woofer": "низкочастотный hi-fi динамик #″",
+      "typical": "типовой", "Headphones": "Наушники", "portable": "портативные", "closed": "закрытые", "studio": "студийные", "vintage studio": "винтажные студийные",
+      "voice coil": "звуковая катушка", "core never saturates": "сердечник не насыщается", "Interstage #:#": "Межкаскадный #:#",
+      "Interstage #:# centre-tapped": "Межкаскадный #:# с отводом от середины", "gapped for # mA": "с зазором на # мА",
+      "SE driver to push-pull grids": "от однотактного драйвера к сеткам двухтактного каскада", "ungapped": "без зазора", "push-pull driver": "двухтактный драйвер",
+      "Microphone input #:#": "Микрофонный вход #:#", "Moving-coil step-up #:#": "Повышающий для MC-головки #:#", "Line input #:#": "Линейный вход #:#",
+      "Lundahl LL# microphone input #:#": "Lundahl LL#, микрофонный вход #:#", "primaries in parallel": "первичные обмотки параллельно",
+      "Lundahl LL#/#mA single-ended interstage #:#": "Lundahl LL#/#mA, однотактный межкаскадный #:#",
+      "Lundahl LL#/#mA single-ended to push-pull grids #:# CT": "Lundahl LL#/#mA, от однотактного каскада к двухтактным сеткам #:# с отводом",
+      "Lundahl LL# MC step-up #:#": "Lundahl LL#, повышающий для MC #:#", "amorphous": "аморфный", "serial-serial": "последовательно-последовательно",
+      "parallel-serial": "параллельно-последовательно", "nickel core": "никелевый сердечник", "alt A": "вариант A", "alt C": "вариант C", "alt E": "вариант E",
+      "# Ω cartridge": "головка # Ом", "cartridge < # Ω": "головка < # Ом", "primary": "первичная", "On the chassis or a panel": "На шасси или панели",
+      "wired to the board": "соединена с платой проводами", "strikes at # V": "зажигается при # В", "standard brightness": "обычная яркость",
+      "the classic indicator": "классический индикатор", "high brightness": "повышенная яркость",
+      "bayonet base for a panel holder": "байонетный цоколь для панельного патрона", "sharp cutoff": "короткая характеристика", "remote cutoff": "удлинённая характеристика",
+      "closes at −# V": "смыкается при −# В", "bar indicator": "штриховой индикатор", "bars meet at −# V": "штрихи сходятся при −# В",
+      "dual sensitivity": "две чувствительности", "shadows close at −# V and −# V": "тени смыкаются при −# В и −# В", "full-wave": "двухполупериодный",
+      "half-wave": "однополупериодный", "high voltage": "высоковольтный", "## pilot lamp": "Индикаторная лампа #", "wire leads": "проволочные выводы",
+      "# W # V bulb": "Лампа накаливания # Вт # В", "dim-bulb tester": "для проверки через лампу", "# V AA alkaline cell": "Щелочной элемент AA, # В",
+      "# V CR# lithium coin cell": "Литиевая таблетка # В CR#", "# V LiPo pack #S # mAh #C": "Батарея LiPo # В, #S, # мА·ч, #C", "RC": "радиоуправление", "drone": "дрон",
+      "# V # Ah sealed lead-acid": "Герметичный свинцовый аккумулятор # В # А·ч", "side view": "боковой вид", "top view": "торцевой вид", "point": "с точкой",
+      "point right": "точка справа", "point left": "точка слева", "two points": "две точки", "half": "половина", "no centre tap": "без отвода от середины",
+      "one winding": "одна обмотка", "# V tap not drawn": "отвод # В не показан", "two # V windings in series": "две обмотки # В последовательно",
+      "Pentode / beam": "Пентод / лучевой тетрод", "Triode-connected": "Триодное включение", "Connector": "Разъём", "null cap": "колпачок-заглушка",
+      "ultrafast # A": "сверхбыстрый # А", "high-efficiency # A": "высокоэффективный # А", "fast recovery # A": "с быстрым восстановлением # А",
+      "small signal": "малосигнальный", "small-signal Schottky": "малосигнальный Шоттки", "SiC Schottky # A": "Шоттки SiC # А", "no recovery": "без обратного восстановления",
+      "HEXFRED hyperfast # A": "HEXFRED, гипербыстрый # А", "soft recovery": "мягкое восстановление", "fast avalanche # A": "быстрый лавинный # А",
+      "the #N#'s older twin": "старший аналог #N#", "glass SMD": "стеклянный SMD", "#N# die": "кристалл #N#", "high-voltage small signal": "высоковольтный малосигнальный",
+      "hyperfast # A": "гипербыстрый # А", "Turbo # ultrafast # A": "Turbo #, сверхбыстрый # А", "CoolSiC Schottky # A": "Шоттки CoolSiC # А",
+      "HEXFRED ultrafast soft recovery # A": "HEXFRED, сверхбыстрый с мягким восстановлением # А", "ultrafast epitaxial # A": "сверхбыстрый эпитаксиальный # А",
+      "quiet audio supplies": "тихое питание аудио", "controlled-recovery damper # A": "демпферный с управляемым восстановлением # А",
+      "HV supplies": "высоковольтное питание", "snubbers": "снабберы", "avalanche rectifier # A": "лавинный выпрямительный # А", "Schottky # A": "Шоттки # А",
+      "low-voltage rails": "низковольтное питание", "DC heaters": "накал постоянным током", "one leg of the dual": "один из двух диодов", "common cathode": "общий катод",
+      "pin # the other anode": "вывод # — второй анод", "one of its two diodes": "один из двух диодов", "pin # anode": "вывод # — анод", "pin # cathode": "вывод # — катод",
+      "germanium point contact": "германиевый точечный", "AM detector": "АМ-детектор", "SWR bridge": "мост КСВ-метра", "AM / video detector": "АМ- / видеодетектор",
+      "video / AM detector": "видео- / АМ-детектор", "limiter": "ограничитель", "FM ratio detector": "детектор отношений ЧМ", "discriminator": "дискриминатор",
+      "# A on a heatsink": "# А на радиаторе", "on a heatsink": "на радиаторе", "inline": "плоский", "flat inline": "плоский, выводы в ряд", "chassis mount": "на шасси",
+      "Faston": "Faston", "TVS # V stand-off": "супрессор, рабочее напряжение # В", "# W peak": "# Вт в импульсе", "adjustable current source": "регулируемый источник тока",
+      "−V from #–# V": "−V из #–# В", "dual OTA": "сдвоенный OTA", "linearizing diodes": "линеаризующие диоды", "Darlington buffers": "буферы Дарлингтона",
+      "mic preamp": "микрофонный предусилитель", "SSM# replacement": "замена SSM#", "quieter at low gain": "тише при малом усилении",
+      "+# dB with the inputs and Ref/Sense swapped": "+# дБ, если поменять входы и Ref/Sense", "# dB steps": "шаг # дБ", "# dB range": "диапазон # дБ",
+      "sensitive-gate SCR # V # A": "чувствительный тиристор # В # А", "triac # V # A": "симистор # В # А", "insulated TO-#": "изолированный TO-#",
+      "sensitive triac # V # A": "чувствительный симистор # В # А", "random-phase triac driver": "драйвер симистора с произвольной фазой",
+      "zero-cross triac driver": "драйвер симистора с включением в нуле", "any rank": "любая группа", "input pairs on ±# V rails": "входные пары при питании ±# В",
+      "low noise": "малошумящий", "high gain": "большое усиление", "GR grade": "группа GR", "low Cob": "малая Cob", "D grade": "группа D", "E grade": "группа E",
+      "F grade": "группа F", "Y grade": "группа Y", "A grade": "группа A", "B grade": "группа B", "C grade": "группа C", "S rank": "группа S",
+      "matched array": "согласованная сборка", "one NPN of a THAT#": "один NPN из THAT#", "one PNP of a THAT#": "один PNP из THAT#",
+      "one PNP of a DMMT#": "один PNP из DMMT#", "high voltage # V": "высоковольтный # В", "video / class A VAS": "видео / усилитель напряжения класса A",
+      "video / VAS": "видео / усилитель напряжения", "a TO-# pattern": "посадочное место TO-#", "ultra-low noise audio input": "сверхмалошумящий вход аудио",
+      "power output": "выходной каскад мощности", "class A": "класс A", "Darlington power output": "мощный выходной Дарлингтон", "Darlington": "Дарлингтон",
+      "relay and motor drivers": "управление реле и моторами", "small outputs": "маломощные выходные каскады", "general purpose": "общего назначения",
+      "hFE group -#": "группа hFE -#", "-# group": "группа -#", "driver": "драйвер", "small output stages": "маломощные выходные каскады",
+      "very high gain": "очень большое усиление", "high voltage pre-driver": "высоковольтный предоконечный каскад", "medium power": "средней мощности",
+      "fits a TO-# footprint": "подходит под корпус TO-#", "cascode": "каскод", "high-voltage drivers": "высоковольтные драйверы",
+      "general power": "мощный общего назначения", "regulator": "стабилизатор", "small output": "маломощный выход", "#N# in plastic": "#N# в пластике",
+      "linear hFE": "линейный hFE", "vintage # W amps": "винтажные усилители # Вт", "wide SOA": "широкая ОБР", "MJL# die": "кристалл MJL#",
+      "matched pair": "согласованная пара", "germanium small signal": "германиевый малосигнальный", "black glass": "чёрное стекло", "inline leads": "выводы в ряд",
+      "red dot at C": "красная точка у C", "shunt regulator / mu-follower": "шунтовой стабилизатор / мю-повторитель",
+      "HV regulator / follower": "высоковольтный стабилизатор / повторитель", "depletion": "обеднённого типа", "CCS / cascode": "источник тока / каскод",
+      "current regulator": "стабилизатор тока", "#–# mA set by a resistor": "#–# мА, задаётся резистором", "#–# mA set by one resistor": "#–# мА, задаётся одним резистором",
+      "switch": "ключ", "# V follower": "повторитель # В", "# V regulator": "стабилизатор # В", "SE output": "однотактный выход", "follower": "повторитель",
+      "mu-follower": "мю-повторитель", "low-voltage switch": "низковольтный ключ", "heater regulator": "стабилизатор накала",
+      "logic-level switch": "ключ с логическим уровнем", "# V gate drive": "затвор от # В", "very low Crss": "очень малая Crss",
+      "logic-level small switch": "маломощный ключ с логическим уровнем", "level shifter": "сдвиг уровней", "onsemi": "onsemi",
+      "high voltage class A driver / VAS": "высоковольтный драйвер класса A / усилитель напряжения", "vertical audio power output": "вертикальный, выход УМЗЧ",
+      "lateral power output": "латеральный, выход УМЗЧ", "gate protection diodes": "защитные диоды затвора", "planar DMOS": "планарный DMOS",
+      "low-voltage class A": "низковольтный класс A", "high-power class A": "мощный класс A", "Linear L#": "Linear L#",
+      "extended forward-bias SOA for linear amps": "расширенная ОБР для линейных усилителей", "HV active load": "высоковольтная активная нагрузка",
+      "low-IDSS preamp": "предусилитель с малым IDSS", "booster": "бустер", "mute": "отключение звука", "current source": "источник тока", "buffer": "буфер",
+      "general audio": "аудио общего назначения", "low-noise MC / mic / phono input": "малошумящий вход MC / микрофона / фонокорректора",
+      "low-noise input": "малошумящий вход", "#SK# replacement": "замена #SK#", "chopper": "прерыватель", "low-noise audio input": "малошумящий вход аудио",
+      "ultra-low noise MC / phono input": "сверхмалошумящий вход MC / фонокорректора", "low-noise matched dual": "малошумящая согласованная пара",
+      "one half": "одна половина", "# nV/√Hz with Ciss # pF": "# нВ/√Гц при Ciss # пФ", "# V max": "не более # В", "P-channel switch": "P-канальный ключ",
+      "P-channel general purpose": "P-канальный общего назначения", "low-noise": "малошумящий", "Fixed": "Фиксированный", "positive": "положительный",
+      "negative": "отрицательный", "Adjustable": "Регулируемый", "adjustable": "регулируемый", "adjustable positive": "регулируемый положительный",
+      "adjustable negative": "регулируемый отрицательный", "adjustable low dropout": "регулируемый с малым падением", "big low-voltage rails": "мощное низковольтное питание",
+      "high voltage adjustable": "высоковольтный регулируемый", "#–# V from up to # V": "#–# В из напряжения до # В", "SET-pin LDO": "LDO с выводом SET",
+      "ultra-low-noise SET-pin LDO": "сверхмалошумящий LDO с выводом SET", "fixed +# V low dropout": "фиксированный +# В с малым падением",
+      "fixed −# V low dropout": "фиксированный −# В с малым падением", "fixed +# V low-noise LDO": "фиксированный малошумящий LDO +# В",
+      "+# V low-noise LDO": "малошумящий LDO +# В", "input to # V": "вход до # В", "ANY-OUT set": "задаётся выводами ANY-OUT",
+      "precision reference # V": "прецизионный источник опорного напряжения # В", "# ppm/°C": "# ppm/°C",
+      "adjustable shunt reference": "регулируемый шунтовой источник опорного напряжения",
+      "# V fixed shunt reference": "фиксированный шунтовой источник опорного напряжения # В", "two-terminal": "двухвыводной",
+      "the classic general-purpose op-amp": "классический ОУ общего назначения", "externally compensated": "внешняя коррекция",
+      "# pF between pins # and #": "# пФ между выводами # и #", "low-noise JFET input": "малошумящий, вход на JFET", "audio": "аудио",
+      "dual low-noise JFET input": "сдвоенный малошумящий, вход на JFET", "quad low-noise JFET input": "счетверённый малошумящий, вход на JFET",
+      "dual low-noise bipolar": "сдвоенный малошумящий биполярный", "drives # Ω": "работает на # Ом",
+      "low-distortion FET input": "малые искажения, вход на полевых транзисторах",
+      "dual low-distortion FET input": "сдвоенный, малые искажения, вход на полевых транзисторах",
+      "dual ultra-low distortion bipolar": "сдвоенный биполярный, сверхмалые искажения", "single low-noise bipolar": "одиночный малошумящий биполярный",
+      "stable from a gain of #": "устойчив при усилении от #", "# pF on pins #–# for unity": "# пФ на выводах #–# для единичного усиления",
+      "dual low-noise audio": "сдвоенный малошумящий для аудио", "dual": "сдвоенный", "quad": "счетверённый", "the JRC# of overdrive pedals": "JRC# из педалей овердрайва",
+      "dual # nV/√Hz bipolar": "сдвоенный биполярный # нВ/√Гц", "dual low-distortion CMOS": "сдвоенный КМОП, малые искажения", "rail-to-rail output": "выход от шины до шины",
+      "single precision Difet": "одиночный прецизионный Difet", "dual JFET audio": "сдвоенный JFET для аудио", "dual # MHz CMOS": "сдвоенный КМОП # МГц",
+      "the LM#'s die": "кристалл LM#", "single FET audio": "одиночный FET для аудио", "dual FET audio": "сдвоенный FET для аудио",
+      "dual headphone driver": "сдвоенный усилитель для наушников", "# mW into # Ω": "# мВт на # Ом", "single supply": "однополярное питание",
+      "inputs and output reach V−": "входы и выход доходят до V−", "Your measured values": "Ваши измеренные значения", "Single coil": "Сингл", "Strat-style": "типа Strat",
+      "Telecaster bridge": "Telecaster, у бриджа", "fat single coil": "толстый сингл", "Humbucker": "Хамбакер", "PAF-style": "типа PAF", "high output": "высокий выход",
+      "low output": "низкий выход", "peak": "пик.", "rms": "скз", "Moving magnet": "Подвижный магнит", "Moving coil": "Подвижная катушка", "low-voltage": "низковольтный",
+      "gain #–#": "усиление #–#", "battery amps and headphones": "батарейные усилители и наушники", "# W car radio": "автомагнитола, # Вт", "# W hi-fi": "hi-fi, # Вт",
+      "single #–# V supply": "однополярное питание #–# В", "overture series": "серия Overture", "the TDA#'s pinout": "цоколёвка как у TDA#",
+      "mute and standby": "отключение звука и дежурный режим", "stereo # × # W": "стерео # × # Вт",
+      "dual current-feedback headphone amplifier": "сдвоенный усилитель для наушников с токовой ОС", "quad #-input NAND": "четыре элемента #И-НЕ",
+      "quad #-input NOR": "четыре элемента #ИЛИ-НЕ", "quad #-input AND": "четыре элемента #И", "quad #-input OR": "четыре элемента #ИЛИ",
+      "quad #-input XOR": "четыре элемента исключающее ИЛИ, входов: #", "quad #-input Schmitt-trigger NAND": "четыре элемента #И-НЕ с триггерами Шмитта",
+      "hex inverter": "шесть инверторов", "hex Schmitt-trigger inverter": "шесть инверторов с триггерами Шмитта", "dual D flip-flop": "два D-триггера",
+      "preset and clear": "предустановка и сброс", "set and reset": "установка и сброс", "dual #-bit binary ripple counter": "два #-разрядных двоичных счётчика",
+      "#-stage binary ripple counter": "#-разрядный двоичный счётчик", "#-bit shift register with output latches": "#-разрядный сдвиговый регистр с защёлками",
+      "#-state": "#-е состояние", "#-bit serial-in": "#-разрядный, последовательный вход", "parallel-out shift register": "сдвиговый регистр с параллельным выходом",
+      "#-bit parallel-in": "#-разрядный, параллельный вход", "serial-out shift register": "сдвиговый регистр с последовательным выходом", "reads buttons": "читает кнопки",
+      "synchronous load": "синхронная загрузка", "#-bit universal shift register": "#-разрядный универсальный сдвиговый регистр", "both ways": "в обе стороны",
+      "#-state I/O": "входы-выходы с #-м состоянием", "quad #-state buffer": "четыре буфера с #-м состоянием", "octal #-state buffer": "восемь буферов с #-м состоянием",
+      "each with its own OE": "у каждого свой OE", "low": "низкий уровень", "two groups of four": "две группы по четыре",
+      "inputs and outputs on opposite sides": "входы и выходы на разных сторонах", "octal bus transceiver": "восьмиразрядный шинный приёмопередатчик",
+      "#-bit power shift register": "#-разрядный силовой сдвиговый регистр", "open-drain # V # mA outputs": "выходы с открытым стоком # В # мА",
+      "TPIC power logic": "силовая логика TPIC", "#-bit constant-current LED sink driver": "#-разрядный драйвер светодиодов со стабилизацией тока",
+      "TLC#x logic": "логика TLC#x", "decade counter": "десятичный счётчик", "# decoded outputs": "дешифрованных выходов: #",
+      "dual #-stage serial-in": "два #-разрядных, последовательный вход", "#-stage parallel-in": "#-разрядный, параллельный вход",
+      "#-stage shift-and-store register": "#-разрядный сдвиговый регистр с хранением", "#-state outputs": "выходы с #-м состоянием",
+      "Character LCD #×#": "Символьный ЖК-дисплей #×#", "one line of #": "одна строка из # знаков", "wired as two halves of #": "подключён как две половины по #",
+      "addresses #–# and #–#": "адреса #–# и #–#", "two lines of #": "две строки по # знаков", "four lines of #": "четыре строки по # знаков",
+      "the common one": "самый распространённый", "one controller": "один контроллер", "all # characters": "все # знаков",
+      "lines # and # continue lines # and # in memory": "строки # и # продолжают в памяти строки # и #",
+      "graphic LCD with a text mode": "графический ЖК-дисплей с текстовым режимом", "parallel or #-wire serial": "параллельно или по # проводам",
+      "JHD#E pinout": "цоколёвка JHD#E", "GDM#H pinout": "цоколёвка GDM#H", "graphic LCD": "графический ЖК-дисплей", "two #×# halves": "две половины #×#",
+      "CS# and CS# select on high": "CS# и CS# активны высоким уровнем", "CS# and CS# select on low": "CS# и CS# активны низким уровнем", "SparkFun's": "от SparkFun",
+      "#-column memory": "память на # столбцов", "# mm mono": "# мм, моно", "# mm stereo": "# мм, стерео", "switched": "с выключателем", "guitar input": "гитарный вход",
+      "speaker": "динамик", "line": "линия", "headphones": "наушники", "phono": "фоно", "RCA": "RCA", "socket": "гнездо", "the usual epoxy bead": "обычная капля в эпоксидке",
+      "#D printers": "#D-принтеры", "sensor kits": "наборы датчиков", "waterproof probes": "герметичные щупы", "Vishay NTCLE#E# is B#": "у Vishay NTCLE#E# — B#",
+      "check yours": "проверьте свой", "hot ends and heated beds": "хотэнды и подогреваемые столы", "to # °C in glass": "до # °C в стекле",
+      "air conditioners": "кондиционеры", "heatsink sensors in amplifiers": "датчики на радиаторах усилителей", "NPN open collector": "NPN, открытый коллектор",
+      "voltage output": "выход напряжением", "# kΩ pull-ups": "подтяжка # кОм", "yellow TT gear motor #:#": "жёлтый мотор-редуктор TT #:#", "# turns a minute": "# об/мин",
+      "# # turns a minute": "# # об/мин", "N# micro gear motor #:#": "микромотор-редуктор N# #:#", "#-size toy motor": "игрушечный мотор типа #",
+      "JGA#-# gear motor #:#": "мотор-редуктор JGA#-# #:#", "JGB#-# gear motor #:#": "мотор-редуктор JGB#-# #:#", "RS-# motor": "мотор RS-#",
+      "# A stalled": "# А при заторможенном валу", "# mm case fan": "корпусный вентилятор # мм", "seen from its two wires": "со стороны двух проводов",
+      "Constar # coreless": "Constar #, без сердечника", "small drones": "малые дроны", "seller's figures": "данные продавца", "sellers' figures": "данные продавцов",
+      "typical figures": "типовые данные", "coin vibration motor # × # mm": "плоский вибромотор # × # мм", "cylinder vibration motor # mm": "цилиндрический вибромотор # мм",
+      "# V linear actuator": "Линейный привод # В", "the common cheap one": "распространённый недорогой", "with a # kΩ feedback pot": "с потенциометром обратной связи # кОм",
+      "NEMA # size": "размер NEMA #", "Hall sensors": "датчики Холла", "no sensors": "без датчиков",
+      "outrunner for drones and planes": "мотор с внешним ротором для дронов и самолётов", "# turns a minute a volt": "# об/мин на вольт", "gimbal motor": "мотор подвеса",
+      "slow and smooth": "медленный и плавный", "mini submersible pump #–# V": "мини-насос погружной #–# В", "R# diaphragm pump # V": "мембранный насос R#, # В",
+      "# L/min": "# л/мин", "# mL/min": "# мл/мин", "self-priming": "самовсасывающий", "peristaltic dosing pump # V": "перистальтический дозирующий насос # В",
+      "Sunon # mm AC fan": "вентилятор Sunon # мм переменного тока", "shaded-pole": "с экранированными полюсами",
+      "ebm-papst shaded-pole motor": "мотор ebm-papst с экранированными полюсами", "capacitor-run motor": "конденсаторный мотор",
+      "Premotec #-pole synchronous turntable motor": "синхронный мотор проигрывателя Premotec, полюсов: #", "# V with # kΩ": "# В через # кОм",
+      "# turns a minute at # Hz": "# об/мин при # Гц", "#TYJ geared synchronous motor": "синхронный мотор-редуктор #TYJ",
+      "Half its fan or pump": "Половина его вентилятора или насоса", "half the torque at rated speed": "половина момента при номинальных оборотах",
+      "Its fan or pump": "Его вентилятор или насос", "rated torque at rated speed": "номинальный момент при номинальных оборотах", "push-pull": "тянуще-толкающий",
+      "# mm stroke": "ход # мм", "about # N": "около # Н", "N# #:# with a Hall encoder": "N# #:# с энкодером Холла",
+      "JGA#-# #:# with a Hall encoder": "JGA#-# #:# с энкодером Холла", "#:# with a Hall encoder": "#:# с энкодером Холла",
+      "# cycles a motor turn": "# импульсов на оборот мотора", "# class": "класс #", "tach": "тахометр", "quad half-H": "четыре полумоста", "diodes inside": "диоды внутри",
+      "dual full bridge": "два полных моста", "dual bridge": "два моста", "# A a bridge": "# А на мост", "DMOS full bridge": "полный мост DMOS", "bridge": "мост",
+      "full bridge": "полный мост", "half bridge": "полумост", "# A peak": "# А в пике", "current limit": "ограничение тока", "# A limit": "ограничение # А",
+      "# V logic": "логика # В", "dual low-side driver": "сдвоенный драйвер нижнего ключа", "non-inverting": "неинвертирующий", "enables": "входы разрешения",
+      "half-bridge driver": "драйвер полумоста", "one input": "один вход", "fixed dead time": "фиксированная пауза",
+      "high- and low-side driver": "драйвер верхнего и нижнего ключей", "separate logic supply": "отдельное питание логики",
+      "three-phase gate driver": "трёхфазный драйвер затворов", "two shunt amplifiers": "два усилителя шунта", "# A buck": "понижающий преобразователь # А",
+      "# Darlington sinks": "ключей Дарлингтона к минусу: #", "# source drivers": "ключей к плюсу: #", "clamp diodes": "защитные диоды",
+      "# A step-down regulator": "понижающий стабилизатор # А", "# A step-down converter": "понижающий преобразователь # А", "adjustable #–# V": "регулируемый #–# В",
+      "fixed # V": "фиксированный # В", "current mode": "управление по току", "eFuse #–# V": "электронный предохранитель #–# В", "output clamp # V": "ограничение выхода # В",
+      "# V rail": "шина # В", "auto-retry": "автоповтор", "latch-off": "отключение с защёлкой", "no output clamp": "без ограничения выхода",
+      "stereo speaker protector": "защита стереоколонок", "power-on delay": "задержка включения", "DC offset": "постоянное смещение", "overload": "перегрузка",
+      "AC-off": "пропадание сети", "relay driver": "драйвер реле", "stereo I²S DAC": "стерео-ЦАП I²S",
+      "# Vrms ground-centred line out": "линейный выход # В скз относительно земли", "#-bit": "# бит", "stereo #-bit I²S DAC": "стерео-ЦАП I²S, # бит",
+      "stereo #-bit I²S ADC": "стерео-АЦП I²S, # бит", "current outputs": "токовые выходы", "non-oversampling classic": "классика без передискретизации",
+      "# Vp-p full scale at # V": "полная шкала # В размах при # В", "master or slave": "ведущий или ведомый", "S/PDIF / AES# receiver": "приёмник S/PDIF / AES#",
+      "# inputs": "входов: #", "#-bit I²S out": "выход I²S # бит", "hardware mode": "аппаратный режим", "differential outputs": "дифференциальные выходы",
+      "voltage or current mode": "режим напряжения или тока", "I²C registers": "регистры I²C", "differential # Vrms out": "дифференциальный выход # В скз",
+      "pin control": "управление выводами", "SigmaDSP audio processor": "аудиопроцессор SigmaDSP", "I²S in and out": "вход и выход I²S",
+      "self-boot from EEPROM": "загрузка из EEPROM", "balanced current outputs": "симметричные токовые выходы", "S/PDIF transceiver": "приёмопередатчик S/PDIF",
+      "input RX#": "вход RX#", "USB audio DAC": "USB-ЦАП для аудио", "headphone out": "выход на наушники", "plug and play": "подключил и работает",
+      "no driver": "без драйвера", "optical S/PDIF receiver": "оптический приёмник S/PDIF", "optical S/PDIF transmitter": "оптический передатчик S/PDIF",
+      "TOSLINK-type": "типа TOSLINK", "TOSLINK-type socket": "гнездо типа TOSLINK", "TTL out": "выход TTL", "sensorless BLDC driver": "драйвер BLDC без датчиков",
+      "sine drive": "синусное управление", "# V geared motor": "мотор-редуктор # В", "five wires": "пять проводов", "# steps a turn": "# шагов на оборот",
+      "NEMA # slim": "NEMA #, тонкий", "the common #D-printer motor": "обычный мотор #D-принтера", "# mm micro stepper": "микрошаговый моторчик # мм",
+      "CD/DVD sled": "каретка CD/DVD", "the classic module": "классический модуль", "the HC-SR#'s # V twin": "двойник HC-SR# на # В",
+      "waterproof probe on a # m lead": "герметичный датчик на кабеле # м", "temperature compensated": "с температурной компенсацией",
+      "line and edge sensor module": "модуль датчика линии и края", "AO and a comparator's DO": "AO и DO компаратора", "IR obstacle module": "ИК-модуль препятствий",
+      "# to # cm by its trimmer": "от # до # см подстроечником", "Pololu line sensor array": "линейка датчиков линии Pololu", "# analog outputs": "аналоговых выходов: #",
+      "timed": "с измерением времени", "outputs": "выходы", "hold # s to # min": "удержание от # с до # мин", "hold # s": "удержание # с", "mini PIR": "мини-PIR", "Wemos D# mini": "Wemos D# mini",
+      "microwave Doppler": "СВЧ-доплер", "sees through plastic": "видит сквозь пластик", "# GHz radar": "радар # ГГц",
+      "also sees people sitting still": "видит и неподвижных людей", "trimmer": "подстроечник", "nobody": "никого", "Load cell": "Тензодатчик",
+      "straight bar": "прямая балка", "the kits' one": "из наборов", "Force-sensing resistor": "Резистивный датчик силы", "# mm round pad": "круглая площадка # мм",
+      "# mm square pad": "квадратная площадка # мм", "Hall sensor": "Датчик Холла", "open collector": "открытый коллектор", "on near a south pole": "включён у южного полюса",
+      "linear": "линейный", "half the supply at no field": "половина питания без поля", "−# mV/mT around # V": "−# мВ/мТл около # В",
+      "+# mV/mT around # V": "+# мВ/мТл около # В", "Reed switch": "Геркон", "glass": "стекло", "closes near a magnet": "замыкается у магнита",
+      "opens near a magnet": "размыкается у магнита", "End stop / limit switch": "Концевой выключатель", "lever microswitch": "микропереключатель с рычагом",
+      "end stop board with a microswitch": "плата концевика с микропереключателем", "SIG high when hit": "SIG высокий при нажатии", "optical end stop": "оптический концевик",
+      "TCST# slot": "щелевой датчик TCST#", "SIG high when the flag is in the slot": "SIG высокий, когда флажок в щели", "Touch sensor": "Датчик касания", "direct": "прямой",
+      "TP# charger module with DW#A protection": "модуль зарядки TP# с защитой DW#A", "TP# charger module without protection": "модуль зарядки TP# без защиты",
+      "MCP#-# Li-ion charger IC": "микросхема зарядки Li-ion MCP#-#", "IP# power bank module": "модуль пауэрбанка IP#",
+      "# A charger + # V # A boost": "зарядка # А + повышение до # В # А", "LM# buck module": "понижающий модуль LM#",
+      "MP#EN mini buck module": "понижающий мини-модуль MP#EN", "XL# buck module": "понижающий модуль XL#", "MT# boost module": "повышающий модуль MT#",
+      "XL# buck-boost module": "повышающе-понижающий модуль XL#", "# A switch": "ключ # А", "B#S-#W isolated module": "изолированный модуль B#S-#W",
+      "unregulated": "нестабилизированный", "Sony TV": "телевизор Sony", "# bits": "# бит", "None": "Нет", "click the keys in Run live": "нажимайте кнопки в режиме «Вживую»",
+      "a short press": "короткое нажатие", "micro servo # g": "микросервопривод # г", "Feetech micro servo # g": "микросервопривод Feetech # г",
+      "plastic gears": "пластиковые шестерни", "metal gears": "металлические шестерни", "standard servo # g": "стандартный сервопривод # г",
+      "Futaba standard servo # g": "стандартный сервопривод Futaba # г", "big servo # kg·cm": "большой сервопривод # кг·см",
+      "giant servo # kg·cm": "огромный сервопривод # кг·см", "quarter scale": "четвертной масштаб", "continuous rotation": "непрерывное вращение",
+      "about # turns a minute": "около # об/мин", "#rd overtone": "#-я гармоника", "axial": "аксиальный", "iron powder": "порошковое железо", "red": "красный",
+      "yellow": "жёлтый", "ferrite µ #": "феррит µ #", "chokes and baluns": "дроссели и балуны", "lossy above # MHz": "с потерями выше # МГц",
+      "to about # MHz": "примерно до # МГц", "Murata TZC# class": "класса Murata TZC#", "Murata TZB# class": "класса Murata TZB#", "foam": "вспененный диэлектрик",
+      "TV and satellite": "ТВ и спутник", "Ideal line": "Идеальная линия", "no loss": "без потерь", "your Z# and velocity": "ваши Z# и коэффициент укорочения",
+      "SMA edge": "SMA, торцевой", "Active buzzer # V": "Активный зуммер # В", "sounds on DC": "звучит от постоянного тока", "Passive buzzer # Ω": "Пассивный зуммер # Ом",
+      "needs tone": "нужен tone", "piezo disc # mm": "пьезодиск # мм", "MCP# DAC module": "модуль ЦАП MCP#", "ADS# ADC module": "модуль АЦП ADS#", "INA# current monitor module": "модуль измерения тока INA#",
+      "AS# magnetic angle sensor module": "модуль магнитного датчика угла AS#", "VL#L#X time-of-flight distance sensor module": "модуль лазерного дальномера VL#L#X",
+      "HX# load cell amplifier module": "модуль усилителя тензодатчика HX#", "#-bit ADC": "АЦП # бит", "both bridged": "обе перемычки замкнуты", "hold #mA": "удержание #mA",
+      "trip #mA": "срабатывание #mA", "trip #A": "срабатывание #A", "hold #A": "удержание #A", "two USB data lines and VBUS": "две линии данных USB и VBUS",
+      "one # V line": "одна линия # В", "bidirectional": "двунаправленный"
+  };
+  const UNITS = { V: "В", A: "А", mA: "мА", "µA": "мкА", W: "Вт", mW: "мВт", mm: "мм", cm: "см", "Ω": "Ом", "kΩ": "кОм", ns: "нс", ms: "мс", s: "с", Hz: "Гц", kHz: "кГц", MHz: "МГц", "mm/s": "мм/с", "V/µs": "В/мкс", "µF": "мкФ", "nV/√Hz": "нВ/√Гц", "Mb/s": "Мбит/с", N: "Н", dB: "дБ", pF: "пФ" };
+  const ruUnits = t => t.replace(/(\d) (mm\/s|Mb\/s|V\/µs|nV\/√Hz|mA|µA|µF|mW|mm|cm|kΩ|kHz|MHz|Hz|ns|ms|dB|pF|V|A|W|Ω|s|N)(?![\wµΩ/·])/g, (m, d, u) => `${d} ${UNITS[u]}`)
+    .replace(/(\d) to (?=[−\d])/g, "$1…").replace(/^to (?=\d)/, "до ").replace(/ to (?=\d)/g, " → ").replace(/ at (?=\d)/g, " при ");
+  const NUM = /\d+(?:\.\d+)?/g;
+  function ruPhrase(p) {
+    const n = p.match(NUM) || [], known = NOTES[p.replace(NUM, "#")]; let i = 0;
+    if (known !== undefined) return known.replace(/#/g, () => n[i++]);
+    const pair = /^(\S+) (pair|complement)$/.exec(p); if (pair) return pair[2] === "pair" ? `пара к ${pair[1]}` : `комплементарный к ${pair[1]}`;
+    // no English word in it: a number with its unit, a model, a maker's name
+    return p.split(/[\s/]+/).some(w => /^[a-zà-ÿ]{3,}/.test(w)) ? null : ruUnits(p);
+  }
+  // a field's name: the dictionary has some only with their unit ("Capacitance (F)")
+  const ruFieldName = f => (root.I18n && root.I18n.ru(f)) || (text[Object.keys(text).find(k => k.startsWith(f + " ("))] || f).replace(/ \([^()]*\)$/, "");
+  function ruNote(key) {
+    if (key.length > 160 || !/[a-z]{3,}/.test(key) || /^[a-z]+$/.test(key)) return null;   // a lone word may mean anything
+    const parts = key.split(/( · |, |; |: | \(|\) |\)|\()/); let any = false;
+    for (let i = 0; i < parts.length; i += 2) {
+      if (!parts[i].trim()) continue;
+      const t = ruPhrase(parts[i].trim()); if (t === null) return null;
+      if (/[а-яё]{2}/i.test(t)) any = true;
+      parts[i] = t;
+    }
+    if (!any) return null;
+    const t = parts.join("").replace(/^(Наушники.*)разомкнут/, "$1открытые");
+    return /^[a-z]/.test(key) ? t : t[0].toUpperCase() + t.slice(1);
+  }
+  // what a damaged board lost (board-core.js leftOut)
+  function ruLeftOut(l) {
+    const N = { track: "дорожки", via: "переходные отверстия", hole: "отверстия", text: "надписи", "copper pour": "полигоны", "keep-out area": "запретные зоны" };
+    return l.split("; ").map(x => {
+      if (x === "the whole board") return "вся плата";
+      if (x === "the board's size") return "размер платы";
+      const p = /^the footprints? of (.+)$/.exec(x); if (p) return `корпуса ${p[1]}`;
+      const n = /^(\d+) (.+?)s?$/.exec(x); return n && N[n[2]] ? `${N[n[2]]}: ${n[1]}` : x;
+    }).join("; ");
+  }
   // the inspector's fields by their lower-case English name, without the unit
   let FIELDS = null;
   function ruField(name) {
@@ -5038,5 +5320,5 @@
     return FIELDS.get(name.toLowerCase()) || null;
   }
   function ruDesignWhat(w) { return w.replace(/^Reading the schematic/, "Читаю схему").replace(/ · correction$/, " · исправление").replace(/^Design/, "Проект").replace(/ · revision (\d)/, " · доработка $1").replace(/ · test/, " · испытание").replace(/ · corrected/, " · исправленный"); }
-  root.I18N_RU = { text, patterns };
+  root.I18N_RU = { text, patterns, note: ruNote };
 })(window);
