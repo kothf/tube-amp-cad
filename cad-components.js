@@ -7797,7 +7797,7 @@
         if (!t) return;
         const kind = tubeKind(t), w = tubeWarmup(t, c), heat = { tau: w.tau, emit: w.emit };   // the power-on transient's cathode warm-up
         if (kind === "rectifier") {
-          const P = (root.TubeSimEngine.RECTIFIER_PERVEANCE[t.commonName]) || 1e-3;
+          const P = root.TubeSimEngine.RECTIFIER_PERVEANCE[t.commonName] || (t.custom && +t.custom.perveance) || 1e-3;   // (custom: a rectifier read from its datasheet)
           out.push({ id: c.id, part: "a1", kind: "VDIODE", nodes: [net("A1"), net("K")], perveance: P, heat });
           const C = t.caps && t.caps.rectifier;
           if (C) out.push({ id: c.id + "#cak1", kind: "C", nodes: [net("A1"), net("K")], c: C.cak });

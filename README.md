@@ -183,8 +183,17 @@ Chromium; every change also runs a smoke test of the main paths in WebKit
     model's length limit) goes back once for a corrected one; asking the assistant to "draw me …"
     draws it the same way, and a change to the sheet's circuit asked of the
     assistant is made in place by Edit by command;
-  - *Tube from a datasheet*: a PDF read into ratings, pinout and a Koren
-    model fitted to its plate curves, reviewed before it joins the library;
+  - *Part from a datasheet*: the datasheet of any component (a PDF, or pictures
+    of its pages) made into a whole part. The AI finds what it is and reads its
+    pins, packages, ratings and typical values; the app makes the symbol, the
+    SPICE model, a footprint and a 3D body for each package, shown on a card for
+    review, then saved to My library and placed. Transistors, FETs, diodes and
+    zeners are fitted to the datasheet's curves (Gummel–Poon, VDMOS, JFET,
+    diode); op-amps, comparators, regulators, references, optocouplers and
+    passives get a macromodel written by the app and measured against the
+    datasheet; other ICs a behavioural subcircuit written by the AI and tried
+    first; tubes a Koren model in the tube library. Footprints are the app's
+    own, KiCad's, or drawn from the datasheet's land pattern;
   - *Explain my circuit*, stage by stage;
   - *Fix the checks*: value changes checked against the parts, applied with
     one click, re-simulated and compared;
@@ -225,11 +234,6 @@ Chromium; every change also runs a smoke test of the main paths in WebKit
     proposes value changes to the tone-shaping parts, and *Hear before and
     after* plays the Listen clip through the circuit as it was and with the
     changes, switchable as it plays;
-  - *Transistor or diode from a datasheet*: the AI reads a BJT's, MOSFET's,
-    JFET's, diode's or zener's datasheet (pins, ratings, points along its
-    typical curves); the CAD fits a SPICE `.MODEL` to them (Gummel–Poon,
-    VDMOS, JFET, diode) and shows its curves against the points, ready to
-    place as a SPICE part with its footprint.
   - *Design knowledge*: the AI features carry the app's own design rules
     in their prompts (ratings margins; tube, transistor, op-amp, power-supply,
     555/logic and mixed-signal circuits; feedback and stability; grounding and

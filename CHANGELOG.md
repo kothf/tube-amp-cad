@@ -6,6 +6,25 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.441.0] - 2026-12-23
+
+Any part from its datasheet, made whole.
+
+### Added
+- **AI ▾ → Part from a datasheet…** reads the datasheet of any component (a PDF, or pictures of its pages), finds out by
+  itself what the part is, and makes all of it: the symbol, the SPICE model, a footprint and a 3D body for each package,
+  and the ratings. A card shows them for review with what the AI was unsure of; one button saves the part to My library
+  and places it. It replaces *Tube from a datasheet* and *Transistor or diode from a datasheet*.
+- Models by kind: transistors, FETs, diodes and zeners fitted to the datasheet's curves as before; op-amps, comparators,
+  regulators, shunt references, optocouplers and passives written by the app from the typical numbers and measured
+  against the datasheet on the card; other ICs a behavioural subcircuit written by the AI, tried in a test circuit and
+  corrected once if it fails.
+- Several circuits in a package: dual op-amps and gates are separate units with their supply; two diodes with a common
+  pin (BAV99, BAT54C) are drawn together, and the model has both.
+- Footprints: the app's own where the pads fit, else KiCad's, else drawn from the datasheet's land pattern, exposed pads
+  and tabs included.
+- A rectifier tube's datasheet makes a rectifier: its drop from the curve or, when there is none, from the same tube.
+
 ## [3.440.0] - 2026-12-23
 
 ### Added

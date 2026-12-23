@@ -98,9 +98,10 @@
     const max = req.maxTokens || 16000, system = req.system || "";
     const msgs = (req.messages || []).filter(m => m && (m.text || (m.files && m.files.length)));
     if (provider === "anthropic") {
-      const content = m => (m.files || []).map(f => (f.mime === "application/pdf"
+      // (keep: a second question about the same document reads it from the cache)
+      const content = m => (m.files || []).map(f => Object.assign(f.mime === "application/pdf"
         ? { type: "document", source: { type: "base64", media_type: "application/pdf", data: f.data } }
-        : { type: "image", source: { type: "base64", media_type: f.mime, data: f.data } })).concat(m.text ? [{ type: "text", text: m.text }] : []);
+        : { type: "image", source: { type: "base64", media_type: f.mime, data: f.data } }, f.keep ? { cache_control: { type: "ephemeral" } } : {})).concat(m.text ? [{ type: "text", text: m.text }] : []);
       const body = { model, max_tokens: max, messages: msgs.map(m => ({ role: m.role === "assistant" ? "assistant" : "user", content: content(m) })) };
       // a search the server paused (pause_turn) goes on from what it had done
       if (req.resume) body.messages.push({ role: "assistant", content: req.resume });
@@ -131,14 +132,14 @@
       return { url: `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:${req.stream ? "streamGenerateContent?alt=sse" : "generateContent"}`, init: { method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(body) } };
     }
     if (provider === "compat") {
+      // Claude through OpenRouter caches the prompt only where it is told to (the others there do it by themselves):
+      // the manual and the parts library are most of every request, and cost a twentieth when read from the cache
+      const cached = !req.plain && CLAUDE_ROUTED.test(model) && /(^|\.)openrouter\.ai$/.test(hostOf(base));
       // plain text where there are no files: some servers take only a string as the content
       const content = m => (!(m.files && m.files.length) || m.role === "assistant" ? (m.text || "")
         : m.files.map(f => (f.mime === "application/pdf"
           ? { type: "file", file: { filename: f.name || "datasheet.pdf", file_data: `data:application/pdf;base64,${f.data}` } }
-          : { type: "image_url", image_url: { url: `data:${f.mime};base64,${f.data}` } })).concat(m.text ? [{ type: "text", text: m.text }] : []));
-      // Claude through OpenRouter caches the prompt only where it is told to (the others there do it by themselves):
-      // the manual and the parts library are most of every request, and cost a twentieth when read from the cache
-      const cached = !req.plain && CLAUDE_ROUTED.test(model) && /(^|\.)openrouter\.ai$/.test(hostOf(base));
+          : { type: "image_url", image_url: { url: `data:${f.mime};base64,${f.data}` } })).concat(m.text ? [Object.assign({ type: "text", text: m.text }, cached && m.files.some(f => f.keep) ? { cache_control: { type: "ephemeral" } } : {})] : []));
       const messages = (system ? [{ role: "system", content: cached ? [{ type: "text", text: system, cache_control: { type: "ephemeral" } }] : system }] : []).concat(msgs.map(m => ({ role: m.role === "assistant" ? "assistant" : "user", content: content(m) })));
       const body = { model, messages };
       if (!req.plain) { body.max_tokens = max; if (req.stream) body.stream = true; }

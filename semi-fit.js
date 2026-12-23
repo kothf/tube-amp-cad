@@ -1,6 +1,6 @@
 /* =============================================================================
-   A TRANSISTOR'S OR DIODE'S SPICE MODEL FROM ITS DATASHEET — AI ▾ → Transistor or
-   diode from a datasheet. The AI reads the datasheet (SYSTEM: the part's kind, pins,
+   A TRANSISTOR'S OR DIODE'S SPICE MODEL FROM ITS DATASHEET — AI ▾ → Part from a
+   datasheet… (ai-part.js). The AI reads the datasheet (SYSTEM: the part's kind, pins,
    ratings, its typical table values and points along its typical graphs); here, with no
    AI, a .MODEL is fitted to those numbers by least squares (Nelder–Mead in the
    parameters' logarithms) on the simulator's own device laws:
@@ -63,7 +63,7 @@ Rules:
   function read(j) {
     if (!j || typeof j !== "object") throw new Error("the answer is not a datasheet reading");
     const kind = String(j.kind || "").toLowerCase().replace(/^n-?channel mosfet$/, "nmos").replace(/^p-?channel mosfet$/, "pmos");
-    if (!KINDS[kind]) throw new Error(`the part is read as "${j.kind || "nothing"}": only bipolar transistors, MOSFETs, JFETs, diodes and zeners are modelled here (a tube: AI ▾ → Tube from a datasheet)`);
+    if (!KINDS[kind]) throw new Error(`the part is read as "${j.kind || "nothing"}": only bipolar transistors, MOSFETs, JFETs, diodes and zeners are modelled here (AI ▾ → Part from a datasheet… reads any kind)`);
     const problems = [], name = String(j.name || "").trim().replace(/[^\w.+-]/g, "_").slice(0, 40) || kind.toUpperCase() + "_DS";
     const R = j.ratings || {}, ratings = {};
     ["vmax", "imax", "ptot", "tjmax", "rthjc", "rthja"].forEach(k => { const x = pos(R[k]); if (x !== undefined) ratings[k] = x; });

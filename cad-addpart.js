@@ -859,7 +859,7 @@
           <div class="addpart-sec"><div class="addpart-h">Pinout</div><p class="insp-help">${t.pinout.map(p => `${p.pin} ${esc(p.sym)}`).join(" · ") || "—"}</p></div>
           <div class="addpart-sec"><div class="addpart-h">Koren model</div><pre class="addpart-code">${esc(Object.entries(k).map(([a, b]) => `${a} = ${b}`).join("\n"))}</pre>
           <p class="insp-help ${iaOk ? "addpart-okline" : "warn"}" id="addpart-chk">${iaOk ? `✓ The model works: ${+ia.toPrecision(3)} mA of anode current at ${va} V with the grid at 0 V.` : "⚠ The model gives no sensible anode current: check its numbers."}</p>
-          <p class="insp-help warn">Written by ${esc(aiWho())} from what it knows of the datasheet${t.custom.like ? `, on the ${esc(t.custom.like)}'s model` : ""}: not checked against the plate curves. Open it in the curve tracer, or import the datasheet (AI ▾ → Tube from a datasheet…) to fit it to the curves.</p>
+          <p class="insp-help warn">Written by ${esc(aiWho())} from what it knows of the datasheet${t.custom.like ? `, on the ${esc(t.custom.like)}'s model` : ""}: not checked against the plate curves. Open it in the curve tracer, or import the datasheet (AI ▾ → Part from a datasheet…) to fit it to the curves.</p>
           ${m.aitube.problems.length ? `<p class="insp-help warn">${esc(m.aitube.problems.join(". "))}.</p>` : ""}</div>${aiBox()}</div>`;
         bindCands(); bindAi();
         $("addpart-ok").hidden = true; $("addpart-save").hidden = false; $("addpart-save").textContent = "Add to the tube library"; $("addpart-save").disabled = !iaOk; return;
