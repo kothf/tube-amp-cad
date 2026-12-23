@@ -14,6 +14,8 @@ The explanations under a selected part, in Russian.
 - With the interface in Russian, the explanation under a selected part in the inspector (what the part is, how it works,
   what is modelled and what is not, how to wire it, the sketch lines for it) is Russian for every part and model of the
   library, with that part's own values and units in it. Until now these were mostly English.
+- Russian as well: the *Mirror* button and the No of its field, the notes of rectifier diodes, fixed regulators, heater
+  transformers and optocouplers in the model lists, and the ways of a rotary switch.
 
 ### Fixed
 - The explanation of the Noctua fans no longer says "undefined dB(A)"; a fan without a noise figure in
