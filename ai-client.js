@@ -363,7 +363,7 @@
     return provider === "openai" ? ids.filter(id => /^(gpt|o\d|chatgpt)/.test(id) && !/(audio|realtime|transcribe|tts|image|search|embedding)/.test(id)).sort().reverse() : ids;
   }
 
-  // JSON whose last brackets the model forgot, closed; "" when it stops inside a string or closes the wrong one
+  // JSON whose last bracket the model forgot, closed; "" for anything more: an answer cut short is not half an answer
   function closed(s) {
     const open = []; let str = false;
     for (let i = 0; i < s.length; i++) {
@@ -373,7 +373,7 @@
       else if (c === "{") open.push("}"); else if (c === "[") open.push("]");
       else if ((c === "}" || c === "]") && open.pop() !== c) return "";
     }
-    return str || !open.length ? "" : s + open.reverse().join("");
+    return str || open.length !== 1 ? "" : s + open[0];
   }
   // The JSON object in a model's answer: the whole text, a ```json block, or the outermost { … }
   function extractJson(text) {
@@ -381,7 +381,7 @@
     const tries = [t];
     const fence = t.match(/```(?:json)?\s*([\s\S]*?)```/i); if (fence) tries.push(fence[1]);
     const a = t.indexOf("{"), b = t.lastIndexOf("}"); if (a >= 0 && b > a) tries.push(t.slice(a, b + 1));
-    if (a >= 0 && b > a) { const s = closed(t.slice(a, b + 1)); if (s) tries.push(s); }
+    if (a >= 0 && b > a && /^\s*(```)?\s*$/.test(t.slice(b + 1))) { const s = closed(t.slice(a, b + 1)); if (s) tries.push(s); }
     for (const s of tries) { try { const o = JSON.parse(s); if (o && typeof o === "object") return o; } catch (e) { /* the next */ } }
     throw AiError("The answer did not contain the JSON asked for. Try again, or pick a stronger model in AI settings.");
   }

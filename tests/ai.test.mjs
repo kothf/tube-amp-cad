@@ -249,10 +249,12 @@ test("OpenRouter: Claude's prompt is marked for the cache, other models' and ser
   assert.equal(sys("anthropic/claude-opus-5.6", or, { plain: true }), "manual");   // the retry after a refusal
 });
 
-test("the JSON of an answer: brackets forgotten at its end are closed, a cut answer is still refused", () => {
+test("the JSON of an answer: a bracket forgotten at its end is closed, a cut answer is still refused", () => {
   assert.deepEqual(C.extractJson('Here: {"a":{"b":[1,2]},"c":"x } \\" y"'  + "}"), { a: { b: [1, 2] }, c: 'x } " y' });
   assert.deepEqual(C.extractJson('{"model":{"text":"a{b","n":[{"k":1}],"notes":"done"}'), { model: { text: "a{b", n: [{ k: 1 }], notes: "done" } });
   assert.throws(() => C.extractJson('{"a":[1,2,"cut in the mid} '), /did not contain the JSON/);
+  assert.throws(() => C.extractJson('{"parts":[{"k":1},{"k":2}'), /did not contain the JSON/);
+  assert.throws(() => C.extractJson('{"a":{"k":1}, "b'), /did not contain the JSON/);
   assert.throws(() => C.extractJson('{"a":[1,2}'), /did not contain the JSON/);
 });
 
