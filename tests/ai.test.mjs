@@ -249,6 +249,13 @@ test("OpenRouter: Claude's prompt is marked for the cache, other models' and ser
   assert.equal(sys("anthropic/claude-opus-5.6", or, { plain: true }), "manual");   // the retry after a refusal
 });
 
+test("the JSON of an answer: brackets forgotten at its end are closed, a cut answer is still refused", () => {
+  assert.deepEqual(C.extractJson('Here: {"a":{"b":[1,2]},"c":"x } \\" y"'  + "}"), { a: { b: [1, 2] }, c: 'x } " y' });
+  assert.deepEqual(C.extractJson('{"model":{"text":"a{b","n":[{"k":1}],"notes":"done"}'), { model: { text: "a{b", n: [{ k: 1 }], notes: "done" } });
+  assert.throws(() => C.extractJson('{"a":[1,2,"cut in the mid} '), /did not contain the JSON/);
+  assert.throws(() => C.extractJson('{"a":[1,2}'), /did not contain the JSON/);
+});
+
 test("OpenRouter: what it read out of a PDF is kept and sent back, so that it is not paid for twice", async () => {
   const read = [{ type: "file", file: { hash: "h1", name: "a.pdf", content: [{ type: "text", text: "page 1" }] } }], link = { type: "url_citation", url: "https://a.org" };
   const or = "https://openrouter.ai/api/v1", cfg = C.normalise({ provider: "compat", baseUrl: or, models: { compat: "deepseek/deepseek-chat" }, keys: { compat: "k" } }), pdf = { name: "a.pdf", mime: "application/pdf", data: "JVBERg==" };

@@ -25,6 +25,8 @@ Any part from its datasheet, made whole.
   and tabs included.
 - Cheaper with models that can't read a PDF themselves (DeepSeek through OpenRouter): OpenRouter's reading of the pages
   is paid for once per datasheet, not with every question.
+- Works better with cheap models: forgotten brackets at the end of an answer are closed, and an answer that is not JSON
+  is asked for again once.
 - A rectifier tube's datasheet makes a rectifier: its drop from the curve or, when there is none, from the same tube.
 
 ## [3.440.0] - 2026-12-23

@@ -36,7 +36,11 @@
         const got = await Promise.all(list.map(f => root.CadPicture.readFile(f, 2400)));
         const who = (o.name ? ` The part is the ${o.name}.` : "") + (o.kind ? ` The user says its kind is ${o.kind}.` : "");
         const msgs = [{ role: "user", text: `The datasheet: ${names}.${who}\n${AP().IDENTIFY}`, files: got.map((f, i) => ({ name: list[i].name, mime: f.mime, data: f.data, keep: i === got.length - 1 })) }];
-        const ask = async (what, max) => { let read = null; const text = await ai.call({ system: AP().SYSTEM, messages: msgs, maxTokens: max || 24000, onRead: x => { read = x; } }, what); msgs.push(Object.assign({ role: "assistant", text }, read && !msgs.some(m => m.read) ? { read } : null)); return root.AiClient.extractJson(text); };
+        const ask = async (what, max, again) => { let read = null; const text = await ai.call({ system: AP().SYSTEM, messages: msgs, maxTokens: max || 24000, onRead: x => { read = x; } }, what); msgs.push(Object.assign({ role: "assistant", text }, read && !msgs.some(m => m.read) ? { read } : null)); 
+          // an answer that is not JSON is sent back once
+          try { return root.AiClient.extractJson(text); }
+          catch (e) { if (again) throw e; msgs.push({ role: "user", text: "Your answer is not valid JSON. Give the same answer again as one valid JSON object, nothing else." }); return ask(what, max, true); }
+        };
         const id = AP().readId(await ask(`${WHAT} · what it is`), { name: o.name, as: o.kind });
         const K = AP().KINDS[id.kind]; if (K.fam === "tube") id.uncertain = [];   // (its pads: the app has its sockets)
         const r = { id, file: names, K, notes: [], problems: id.problems.slice(), uncertain: id.uncertain.slice(), model: null, def: 0 };
@@ -50,7 +54,8 @@
           ai.progress(""); setStatus("busy", `${WHAT}: drawing the ${id.name}'s symbol and footprints…`);
           const f = await AP().footprints(id, kicadFootprint);
           r.pkgs = f.pkgs; r.problems.push(...f.problems);
-          r.def = Math.max(0, r.pkgs.findIndex(k => k.from === "app"));
+          // the first package, unless its footprint has a fault and another has none
+          r.def = Math.max(0, r.pkgs.findIndex(k => !(k.faults && k.faults.length)));
           symbolFrom(r);
         }
         if (msgs.some(m => m.read)) r.notes.push("The AI got only the text of the PDF from OpenRouter, so its curves may be missing. A model that reads PDFs itself sees them, and OpenRouter then charges nothing per page.");
