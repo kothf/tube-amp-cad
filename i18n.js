@@ -16,8 +16,10 @@
     const D = root.I18N_RU; if (!D) return null;
     const key = text.replace(/\s+/g, " ").trim(); if (!key) return null;
     if (Object.prototype.hasOwnProperty.call(D.text, key)) return D.text[key];
+    if (D.info) { const t = D.info(key, true); if (t !== null) return t; }   // an explanation under a selected part, sentence by sentence (i18n-info-ru.js)
     for (const [re, to] of D.patterns) { const m = key.match(re); if (!m) continue; const t = typeof to === "function" ? to(...m) : key.replace(re, to); if (t !== null) return t; }   // null: not this pattern's text after all
     if (D.note) { const t = D.note(key); if (t !== null) return t; }
+    if (D.info) { const t = D.info(key, false); if (t !== null) return t; }
     // a text made of pieces ("R1 · Resistor", "EL84 — Power Output Pentode"): each piece on its own
     for (const sep of [" · ", " — ", ": "]) {
       if (!key.includes(sep)) continue;
@@ -100,7 +102,7 @@
     });
     observer.observe(document.body, OBS);
   }
-  // the Russian dictionaries (about 1 MB) are not loaded for an English page: the page loads them at
+  // the Russian dictionaries (about 1.5 MB) are not loaded for an English page: the page loads them at
   // its start only when Russian was chosen, and a switch to Russian loads them here first
   const V = (document.currentScript && document.currentScript.src.split("?")[1]) || "";
   let loading = null;
@@ -112,7 +114,8 @@
         // texts other scripts brought with them (about.js) join the dictionary
         (root.I18N_EXTRA || []).forEach(T => { for (const [k, v] of Object.entries(T)) if (!(k in root.I18N_RU.text)) root.I18N_RU.text[k] = v; });
         return root.I18N_HINTS_RU ? null : one("i18n-hints-ru.js");
-      }).catch(e => { loading = null; throw e; });
+      }).then(() => root.I18N_PARTS && !root.I18N_RU.info ? one("i18n-info-ru.js") : null)   // the circuit editor's explanations of parts
+        .catch(e => { loading = null; throw e; });
     }
     return loading;
   }

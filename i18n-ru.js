@@ -1399,6 +1399,10 @@
     "DC offset (V)": "Постоянное смещение (В)",
     "Output impedance (Ω)": "Выходное сопротивление (Ом)",
     "Mirror (M)": "Отразить (M)",
+    "Mirror": "Отразить",
+    "No": "Нет",
+    "Triangle": "Треугольник",
+    "9 V PP3 alkaline": "9 В PP3 («Крона»), щелочная",
     "Mirrored left–right": "Отражено влево–вправо",
     "The + pin carries the signal, the - pin is its common (ground). The simulation window and the instruments follow its frequency.": "Вывод + несёт сигнал, вывод − — его общий провод (земля). Окно расчёта и приборы следуют его частоте.",
     "Part number (BOM)": "Номер детали (перечень)",
@@ -4959,6 +4963,7 @@
     [/^the nearest to (.+)$/, "ближайшая к $1"],
     [/^Looking at the model of (.+)…$/, "Разбираю модель $1…"],
     [/^The pins are taken from the names in the maker's model\.( A comparator's output is usually an open collector: it needs a resistor to the supply\.)?$/, (m, c) => "Выводы взяты по названиям в модели производителя." + (c ? " Выход компаратора обычно с открытым коллектором: ему нужен резистор к питанию." : "")],
+    [/^Way (\d+)$/, "Положение $1"],
     [/^The model was tried in a test circuit every way round to find which pin is which\.( A comparator's output is usually an open collector: it needs a resistor to the supply\.)?$/, (m, c) => "Модель проверена в пробной схеме во всех вариантах включения: так найдено, какой вывод какой." + (c ? " Выход компаратора обычно с открытым коллектором: ему нужен резистор к питанию." : "")],
     [/^The pins are taken in the usual order of makers' models: non-inverting input, inverting input, V\+, V−, output\.( The sixth is the emitter of the output transistor \(its ground\)\.)? A comparator's output is usually an open collector: it needs a resistor to the supply\.$/, (m, e) => "Выводы взяты в обычном для моделей производителей порядке: неинвертирующий вход, инвертирующий вход, V+, V−, выход." + (e ? " Шестой — эмиттер выходного транзистора (его земля)." : "") + " Выход компаратора обычно с открытым коллектором: ему нужен резистор к питанию."],
     [/^The pins as you set them\.( A comparator's output is usually an open collector: it needs a resistor to the supply\.)?$/, (m, c) => "Выводы заданы вами." + (c ? " Выход компаратора обычно с открытым коллектором: ему нужен резистор к питанию." : "")],
@@ -5134,7 +5139,7 @@
   // on its own, # standing for a number. A note is translated only when every phrase of it is known, so it
   // never comes out half English; names (Philips, Tower Pro) and units take care of themselves.
   const NOTES = {
-      "disc Ø# mm": "диск Ø# мм", "axial Ø#×# mm": "аксиальный Ø#×# мм", "empty": "пусто", "up to # m": "до # м", "# V mains": "сеть # В", "for # V mains": "для сети # В", "for # V mains with margin": "для сети # В с запасом", "# readings a second": "# измерений в секунду", "high": "высокий уровень", "high while touched": "высокий, пока касаются",
+      "disc Ø# mm": "диск Ø# мм", "USSR": "СССР", "axial Ø#×# mm": "аксиальный Ø#×# мм", "empty": "пусто", "up to # m": "до # м", "# V mains": "сеть # В", "for # V mains": "для сети # В", "for # V mains with margin": "для сети # В с запасом", "# readings a second": "# измерений в секунду", "high": "высокий уровень", "high while touched": "высокий, пока касаются",
       "and a transistor or # Ω in series": "и транзистор или # Ом последовательно", "takes almost no current": "почти не потребляет ток", "#N#A in TO-#": "#N#A в TO-#", "readings a second": "измерений в секунду", "On the board": "На плате", "footprint and #D model": "посадочное место и #D-модель", "none": "нет", "series resistance": "последовательное сопротивление",
       "series inductance": "последовательная индуктивность", "open": "разомкнут", "Off": "Выкл.", "# V heater": "нагреватель # В", "normally open": "нормально разомкнутый",
       "normally closed": "нормально замкнутый", "mercury rectifiers": "ртутные выпрямители", "Type #": "Тип #", "short": "короткий", "long": "длинный",
@@ -5172,6 +5177,9 @@
       "one winding": "одна обмотка", "# V tap not drawn": "отвод # В не показан", "two # V windings in series": "две обмотки # В последовательно",
       "Pentode / beam": "Пентод / лучевой тетрод", "Triode-connected": "Триодное включение", "Connector": "Разъём", "null cap": "колпачок-заглушка",
       "ultrafast # A": "сверхбыстрый # А", "high-efficiency # A": "высокоэффективный # А", "fast recovery # A": "с быстрым восстановлением # А",
+      "# A rectifier": "выпрямительный # А", "RF/detector Schottky": "Шоттки, ВЧ/детектор", "fixed +# V": "фиксированный +# В", "fixed −# V": "фиксированный −# В",
+      "rank A": "группа A", "rank B": "группа B", "rank C": "группа C", "rank D": "группа D", "miniature": "миниатюрная",
+      "# V CT # A": "# В с отводом # А", "# V primary": "первичная # В", "#/# V primary": "первичная #/# В",
       "small signal": "малосигнальный", "small-signal Schottky": "малосигнальный Шоттки", "SiC Schottky # A": "Шоттки SiC # А", "no recovery": "без обратного восстановления",
       "HEXFRED hyperfast # A": "HEXFRED, гипербыстрый # А", "soft recovery": "мягкое восстановление", "fast avalanche # A": "быстрый лавинный # А",
       "the #N#'s older twin": "старший аналог #N#", "glass SMD": "стеклянный SMD", "#N# die": "кристалл #N#", "high-voltage small signal": "высоковольтный малосигнальный",
