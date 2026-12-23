@@ -9604,7 +9604,7 @@
     // a motorised potentiometer (Alps RK168 and the like): one or two tracks on one shaft and a small motor
     // that turns it through a slipping clutch, so the knob can also be turned by hand
     motorpot: {
-      name: "Motorised potentiometer", prefix: "R", group: "Sensors & actuators", bbox: c => (c && +c.params.gangs === 1 ? [-30, -52, 30, 22] : [-30, -52, 30, 62]),
+      name: "Motorised potentiometer", prefix: "RV", group: "Sensors & actuators", bbox: c => (c && +c.params.gangs === 1 ? [-30, -52, 30, 22] : [-30, -52, 30, 62]),
       defaults: { r: 100e3, taper: "log", gangs: 2, pos: 0.3, travel: 10 },
       pins: c => {
         const two = !c || +c.params.gangs !== 1, ym = two ? 50 : 10;

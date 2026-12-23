@@ -144,7 +144,7 @@
    "y": 400,
    "rot": 2,
    "params": {
-    "name": "VIN"
+    "name": "IN"
    },
    "label": ""
   },
@@ -155,7 +155,7 @@
    "y": 320,
    "rot": 0,
    "params": {
-    "name": "VOUT"
+    "name": "OUT"
    },
    "label": ""
   },
@@ -182,7 +182,7 @@
    "y": 390,
    "rot": 2,
    "params": {
-    "name": "VOUT"
+    "name": "OUT"
    },
    "label": ""
   },
@@ -193,7 +193,7 @@
    "y": 410,
    "rot": 2,
    "params": {
-    "name": "VIN"
+    "name": "IN"
    },
    "label": ""
   },
@@ -716,7 +716,7 @@
       28
      ]
     ],
-    "net": "VIN"
+    "net": "IN"
    },
    {
     "layer": "F.Cu",
@@ -827,7 +827,7 @@
       22
      ]
     ],
-    "net": "VOUT"
+    "net": "OUT"
    }
   ],
   "vias": [],

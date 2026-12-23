@@ -294,7 +294,7 @@
     "pos": 0.746612548828125,
     "taper": "lin"
    },
-   "label": "R8"
+   "label": "RV1"
   },
   {
    "id": "c29_3724",
@@ -469,7 +469,7 @@
    "y": 950,
    "rot": 0,
    "params": {
-    "text": "Article: gain ~ R6/R5 = 10 (20 dB); R8 set for ~30 mA quiescent; ~30 V loaded supply gives 6-7 W RMS into 8 ohm, 36 V about 10 W;",
+    "text": "Article: gain ~ R6/R5 = 10 (20 dB); RV1 set for ~30 mA quiescent; ~30 V loaded supply gives 6-7 W RMS into 8 ohm, 36 V about 10 W;",
     "size": "10"
    },
    "label": ""
@@ -481,7 +481,7 @@
    "y": 970,
    "rot": 0,
    "params": {
-    "text": "distortion below 0.1 % at all levels. R8 is the bias preset (wiper tied to one end); its slider sets the quiescent current.",
+    "text": "distortion below 0.1 % at all levels. RV1 is the bias preset (wiper tied to one end); its slider sets the quiescent current.",
     "size": "10"
    },
    "label": ""
@@ -1152,7 +1152,7 @@
     "side": "F"
    },
    "c28_1063": {
-    "ref": "R8",
+    "ref": "RV1",
     "fp": "POT-16MM",
     "x": 67,
     "y": 30,

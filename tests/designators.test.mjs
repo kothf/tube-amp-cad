@@ -39,6 +39,10 @@ test("the examples: present designators everywhere, supplies named with their si
     d.comps.filter(c => c.type === "offsheet" || c.type === "netlabel").forEach(c => {
       assert.ok(!/^\d+V$/.test(c.params.name), `${f}: ${c.params.name}`);
       if (/^\+/.test(c.params.name)) assert.equal(c.rot, 3, `${f}: ${c.params.name}`);
+      // VIN reads as a supply (an input signal is IN)
+      assert.notEqual(c.params.name, "VIN", f);
     });
+    // a potentiometer is RV, motorised or not
+    d.comps.filter(c => /pot$/.test(c.type)).forEach(c => assert.match(c.label, /^RV\d/, `${f}: ${c.label}`));
   }
 });
