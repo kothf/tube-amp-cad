@@ -1475,6 +1475,9 @@
     if (name === "SMA-EDGE" || name === "BNC-RA" || name === "F-RA" || name === "UFL") return rfConnFp(name);
     if (name === "TOROID-T37" || name === "TOROID-T50") return toroidFp(name.slice(7));
     if (name === "TRIMCAP-5MM") return trimcapFp();
+    // Johanson 2450AT18A100: its data sheet's lands, 0.8 × 1.6 mm, 2.6 mm between them, 4.2 mm over both
+    if (name === "ANT-3216") return pin1Mark(smdFp("ANT-3216", "Chip antenna 3.2 × 1.6 mm (Johanson 2450AT18A100): pad 1 the feed, pad 2 not connected; no copper under it or beside it on any layer", [smdPad(1, -1.7, 0, 0.8, 1.6, "A"), smdPad(2, 1.7, 0, 0.8, 1.6, "NC")],
+      [{ t: "line", x1: -1.6, y1: -1.05, x2: 1.6, y2: -1.05 }, { t: "line", x1: -1.6, y1: 1.05, x2: 1.6, y2: 1.05 }]));
     if ((m = /^TOGGLE-(SPDT|DPDT)$/.exec(name))) return toggle(m[1] === "DPDT" ? 2 : 1);
     if ((m = /^RELAY-(G5LE-1|G5V-2|G6K-2|TQ2)$/.exec(name))) return relayFp(m[1]);
     if ((m = /^CMC-(RN1[1-5]\d)$/.exec(name)) && root.CadLib && root.CadLib.CMC_HOUSINGS[m[1]]) return cmcFp(m[1]);
@@ -1763,6 +1766,7 @@
       case "led": return ["LED-1206", "LED-0805"];
       case "inductor": return +p.l < 0.05 && !(L.CHOKE_TX && L.CHOKE_TX[p.model]) ? ["CHIP-1210", "CHIP-1812"] : [];
       case "rfind": return (p.kind || "chip") === "chip" ? ["CHIP-0805", "CHIP-1210"] : [];
+      case "antenna": return p.kind === "tuned" && (L.ANT_MODELS[p.model] || {}).fp ? [L.ANT_MODELS[p.model].fp] : [];
       case "dgmos": return ["SOT-143"];
       case "sa612": case "logdet": return ["SOIC-8"];
       case "dbmixer": return ["CD636"];
@@ -2005,6 +2009,8 @@
       case "ta7642": return ["TO-92-GIO", "WIRE-3"];
       case "dbmixer": case "mmic": return [];
       case "rfconn": { const f = (L.RF_CONNS[p.type] || L.RF_CONNS["sma-edge"]).fp; return [f, ...["SMA-EDGE", "SMA-V", "BNC-RA", "F-RA", "UFL"].filter(x => x !== f), "WIRE-2"]; }
+      // an antenna's wire is soldered to the board, or its lead goes on a terminal (one on a coax goes through an RF connector part)
+      case "antenna": return p.kind === "tuned" && L.ANT_MODELS[p.model] ? [] : wires > 1 ? ["WIRE-2", t2] : ["WIRE-1"];
       case "thermistor": return ["NTC-BEAD", "WIRE-2", t2];
       case "vdc": return [t2, "TERM-7.5-2", "WIRE-2"];
       // the ideal current source stands for a small current-source board: wired in by two terminals
