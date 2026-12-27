@@ -7,6 +7,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Security
+- The store runs on a closed network: it reaches neither the internet nor the home network. Cloudflare's sign-in keys come from a small container of their own (`keys.mjs`) as a file. `server/share/update.sh` switches an existing store over and checks it.
 - The store's container runs without any system rights and cannot gain them (`cap_drop`, `no-new-privileges`, a limit on processes). Takes effect with `server/share/update.sh`.
 
 ## [3.444.0] - 2026-12-27
