@@ -1,4 +1,5 @@
-# The store next to the site's nginx: on the same internal network, no published ports.
+# The store next to the site's nginx: on a Docker network of their own, no published ports.
+# (Not an `internal` one: the server reads Cloudflare's sign-in keys from the internet.)
 # Shared designs live in ./data, the owner's projects and revisions in ./revisions (back both up).
 # /api/rev/ is private: Cloudflare Access lets only the owner through, and the server checks the
 # Access token itself (ACCESS_TEAM; optionally ACCESS_AUD, the application's tag, and ACCESS_EMAILS,
@@ -24,6 +25,9 @@ services:
     cpus: 0.5
     read_only: true
     tmpfs: [/tmp]
+    cap_drop: [ALL]               # no system rights at all, and no way to gain any
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 64
 networks:
   share:
     name: share

@@ -6,6 +6,9 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Security
+- The store's container runs without any system rights and cannot gain them (`cap_drop`, `no-new-privileges`, a limit on processes). Takes effect with `server/share/update.sh`.
+
 ## [3.444.0] - 2026-12-27
 
 The store of projects, revisions and short links, tested for attacks, mishaps and ease of use.

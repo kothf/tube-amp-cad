@@ -10,7 +10,8 @@ long self-contained link instead.
   and only text that unpacks to a Tube Amp CAD design. Limits: 96k characters a design, 100 MB in
   all (`MAX_TEXT`, `MAX_TOTAL`); past that the designs shared longest ago are deleted to make room
   (sharing one again makes it the newest); POSTs only from `ORIGINS`.
-- `docker-compose.yml`: runs it on the internal network `share`, no published port.
+- `docker-compose.yml`: runs it on the Docker network `share`, no published port, read-only, with no system
+  rights (`cap_drop`, `no-new-privileges`). The network is not `internal`: the server reads Cloudflare's sign-in keys.
 - `nginx.conf`: the `/s/<id>` redirect, the `/api/share` proxy and a rate limit, to add to the
   site's nginx.
 
