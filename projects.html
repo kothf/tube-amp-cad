@@ -9,9 +9,9 @@
   <link rel="stylesheet" href="ui.css?v=dev">
   <style>
     :root { --bg: #070b10; --panel: #111823; --panel2: #18212e; --line: #26344a; --text: #e6edf3; --muted: #8b949e; --accent: #00e5ff; --ok: #3fb950; --bad: #ff7b72; --warn: #ffb300; --links: #b388ff; }
-    body { margin: 0; background: var(--bg); color: var(--text); font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+    html, body { height: auto; } body { min-height: 100vh; margin: 0; background: var(--bg); color: var(--text); font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
     header { display: flex; align-items: center; gap: 10px; padding: 8px 16px; background: linear-gradient(#141c27, #0e141d); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
-    .brand { font-weight: 800; letter-spacing: .5px; }
+    .brand { margin: 0; font-size: 13px; font-weight: 800; letter-spacing: .5px; }
     .brand span { color: var(--accent); font-weight: 600; margin-left: 6px; }
     #who { color: var(--muted); font-size: 12px; }
     .spacer { flex: 1; }
@@ -19,9 +19,9 @@
     main { max-width: 1100px; margin: 0 auto; padding: 16px; display: grid; gap: 12px; }
     @media (max-width: 700px) { main { padding: 10px; } }
     .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; min-width: 0; }
-    .card h3 { margin: 0 0 10px; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); display: flex; align-items: center; gap: 10px; }
-    .card h3 .spacer { flex: 1; }
-    .card h3 input { text-transform: none; letter-spacing: 0; }
+    .card h2 { margin: 0 0 10px; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; }
+    .card h2 .spacer { flex: 1; }
+    .card h2 input { text-transform: none; letter-spacing: 0; }
     /* the Vaults window (cad-vaults-ui.js) */
     .insp-help { color: var(--muted); font-size: 12px; margin: 0 0 8px; }
     .vaults { display: flex; flex-direction: column; gap: 10px; }
@@ -36,7 +36,12 @@
     .vault-row .vault-note { font-size: 11px; color: var(--muted); font-weight: normal; }
     .vault-btns { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 4px; }
     .vault-new-name { min-width: 160px; flex: 0 1 220px; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; }
-    #say { font-size: 15px; margin: 0; }
+    /* what happened, on top of the lists and in sight however far down they are scrolled */
+    #msg-card { max-width: 1068px; width: calc(100% - 32px); margin: 12px auto 0; position: sticky; top: 8px; z-index: 10; display: flex; align-items: center; gap: 12px; }
+    #msg-card + main { padding-top: 12px; }
+    #say { font-size: 15px; margin: 0; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .btn.busy { opacity: .55; cursor: progress; }
+    .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     #say.bad { color: var(--bad); }
     .meters { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
     .meter .top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
@@ -53,13 +58,16 @@
     td.num, th.num { text-align: right; font-family: ui-monospace, Menlo, monospace; white-space: nowrap; }
     td.t { color: var(--muted); white-space: nowrap; }
     td.act { text-align: right; white-space: nowrap; }
-    td.act .btn { padding: 2px 8px; font-size: 11px; }
+    td.act .btn { display: inline-block; padding: 3px 8px; font-size: 11px; min-height: 24px; }
     .btn.danger:hover { border-color: var(--bad); color: var(--bad); }
     tr.proj { cursor: pointer; }
     tr.proj:hover td { background: #141d29; }
     tr.proj td.name b { font-weight: 600; }
     tr.proj td.name .caret { display: inline-block; width: 1em; color: var(--muted); transition: transform .15s; }
     tr.proj.open td.name .caret { transform: rotate(90deg); }
+    .open-proj { background: none; border: 0; padding: 2px 4px 2px 0; margin: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 4px; overflow-wrap: anywhere; }
+    .open-proj:focus-visible, .btn:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .narrow-num { display: none; }
     tr.proj .notes { color: var(--muted); font-size: 12px; }
     tr.revs > td { background: #0c121a; padding: 6px 8px 10px 28px; }
     tr.revs table td { border-top-color: #18212e; }
@@ -83,26 +91,42 @@
     tr.ms td.n { box-shadow: inset 3px 0 0 #e3b341; }
     .ask { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: grid; place-items: center; z-index: 20; padding: 16px; }
     .ask-box { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; width: min(460px, 100%); }
-    .ask-box h4 { margin: 0 0 8px; color: var(--accent); font-size: 14px; }
+    .ask-box h2 { margin: 0 0 8px; color: var(--accent); font-size: 14px; }
     .ask-box p { margin: 0 0 10px; color: var(--muted); }
     .ask-box label { display: block; color: var(--muted); font-size: 12px; margin-bottom: 8px; }
     .ask-box input, .ask-box textarea, .ask-box select { display: block; width: 100%; box-sizing: border-box; margin-top: 3px; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font: 13px system-ui, sans-serif; }
+    .ask-box [aria-invalid=true] { border-color: var(--bad); }
+    #ask-err { color: var(--bad); margin: 10px 0 0; }
     .ask-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
     .btn.danger-fill { background: #3a1517; border-color: var(--bad); color: var(--bad); }
     .table-wrap { overflow-x: auto; }
-    /* a phone: the columns that can wait go, the buttons wrap under each other */
+    /* a narrow window: the buttons wrap under each other */
+    @media (max-width: 1000px) { td.act { white-space: normal; min-width: 120px; } td.act .btn { margin: 2px 0; } }
+    @media (max-width: 900px) { #projects-card > .table-wrap > table > thead th:nth-child(6), tr.proj > td:nth-child(6) { display: none; } tr.proj td.name { min-width: 170px; } }
+    /* a phone: every project and revision a block of its own, the columns that can wait go */
     @media (max-width: 700px) {
       .wide-only { display: none; }
-      td.act { white-space: normal; }
-      td.act .btn { margin: 2px 0; }
-      tr.revs > td { padding-left: 8px; }
-      input[type=search] { width: 140px; }
+      #msg-card { width: calc(100% - 20px); }
+      .card h2 .spacer { flex-basis: 100%; height: 0; }
+      #trash-card h2 .spacer, #links-card h2 .spacer, #vaults-card h2 .spacer { flex-basis: 0; }
+      .card h2 select { flex: 1; } .card h2 input[type=search] { flex: 1 1 100%; width: auto; }
+      select, input[type=search] { min-height: 32px; }
+      td.act .btn, header .btn { min-height: 32px; padding: 6px 10px; font-size: 12px; margin: 3px 0; }
+      .table-wrap table, .table-wrap tbody, .table-wrap tr, .table-wrap td { display: block; }
+      .table-wrap thead, .table-wrap .wide-only { display: none; }
+      .table-wrap tr { border-top: 1px solid #1a2433; padding: 8px 0; } .table-wrap td { border: 0; padding: 2px 4px; }
+      .table-wrap td.act { text-align: left; min-width: 0; }
+      tr.proj { display: grid !important; grid-template-columns: auto 1fr; align-items: center; } tr.proj td.name, tr.proj td.act { grid-column: 1 / -1; }
+      td.num { text-align: left; font-family: inherit; color: var(--muted); } .wide-num { display: none; } .narrow-num { display: inline; }
+      .table-wrap tr.revs { padding: 0; } tr.revs > td { padding: 4px 4px 8px 12px; }
+      tr.revs td.n { display: inline-block; }
+      .open-proj { min-height: 32px; font-size: 14px; }
     }
   </style>
 </head>
 <body>
   <header>
-    <div class="brand">TUBE AMP CAD<span id="brand-where">projects on the server</span></div>
+    <h1 class="brand">TUBE AMP CAD<span id="brand-where">projects on the server</span></h1>
     <select id="store" aria-label="Where the projects are kept" title="Where projects and their revisions are kept: on aerocat.tech (its owner only), in a vault in a folder on this computer, or in a vault in this browser. Make as many vaults as you like (one for each project, say) and switch between them here"><option value="site">aerocat.tech</option><option value="manage">New vault…</option></select>
     <span id="who"></span>
     <span class="spacer"></span>
@@ -114,17 +138,18 @@
     <input type="file" id="import-folder" webkitdirectory multiple hidden>
     <button class="btn" id="refresh" title="Read everything again">Refresh</button>
     <a class="btn" href="circuit_sandbox.html" target="_blank" rel="noopener">Open the CAD ↗</a>
+    <button class="btn" id="btn-lang" data-lang-toggle data-i18n-skip title="Интерфейс на русском">RU</button>
   </header>
+  <section class="card" id="msg-card" role="status">
+    <p id="say">Asking aerocat.tech…</p><button class="btn active" id="say-act" hidden></button>
+  </section>
   <main>
-    <section class="card" id="msg-card">
-      <p id="say">Asking aerocat.tech…</p>
-    </section>
     <section class="card" id="vaults-card" hidden>
-      <h3>Vaults<span class="spacer"></span><button class="btn" id="vaults-close">Close</button></h3>
+      <h2>Vaults<span class="spacer"></span><button class="btn" id="vaults-close">Close</button></h2>
       <div id="vaults-box"></div>
     </section>
     <section class="card" id="space-card" hidden>
-      <h3>Space on the server</h3>
+      <h2>Space on the server</h2>
       <div class="meters">
         <div class="meter">
           <div class="top"><span>Together</span><b id="m-total"></b></div>
@@ -149,24 +174,24 @@
       </div>
     </section>
     <section class="card" id="projects-card" hidden>
-      <h3>Projects <span class="spacer"></span><select id="p-sort" aria-label="Sort the projects"><option value="updated">Last change</option><option value="name">Name</option><option value="size">Size</option></select><select id="p-status" aria-label="Show projects by status"><option value="active">All but archived</option><option value="">All</option><option value="idea">Idea</option><option value="design">Design</option><option value="building">Building</option><option value="done">Done</option><option value="archived">Archived</option></select><input type="search" id="p-filter" placeholder="Search every project and revision" aria-label="Search every project and revision"></h3>
+      <h2>Projects <span class="spacer"></span><select id="p-sort" aria-label="Sort the projects"><option value="updated">Last change</option><option value="name">Name</option><option value="size">Size</option></select><select id="p-status" aria-label="Show projects by status"><option value="active">All but archived</option><option value="">All</option><option value="idea">Idea</option><option value="design">In design</option><option value="building">Building</option><option value="done">Done</option><option value="archived">Archived</option></select><input type="search" id="p-filter" placeholder="Search every project and revision" aria-label="Search every project and revision"></h2>
       <div class="table-wrap">
         <table>
-          <thead><tr><th class="wide-only"></th><th>Project</th><th>Status</th><th class="num">Revisions</th><th class="num wide-only">Size</th><th class="wide-only">Last change</th><th></th></tr></thead>
+          <thead><tr><th class="wide-only"><span class="vh">Picture</span></th><th>Project</th><th>Status</th><th class="num">Revisions</th><th class="num wide-only">Size</th><th class="wide-only">Last change</th><th><span class="vh">Actions</span></th></tr></thead>
           <tbody id="projects"></tbody>
         </table>
       </div>
     </section>
     <section class="card" id="trash-card" hidden>
-      <h3>Trash <span class="spacer"></span><span class="muted" style="text-transform:none;letter-spacing:0" id="trash-count"></span></h3>
+      <h2>Trash <span class="spacer"></span><span class="muted" style="text-transform:none;letter-spacing:0" id="trash-count"></span></h2>
       <div class="table-wrap"><table><tbody id="trash"></tbody></table></div>
     </section>
     <section class="card" id="links-card" hidden>
-      <h3>Short links <span class="spacer"></span><span class="muted" style="text-transform:none;letter-spacing:0" id="links-count"></span></h3>
+      <h2>Short links <span class="spacer"></span><span class="muted" style="text-transform:none;letter-spacing:0" id="links-count"></span></h2>
       <p class="muted" style="margin:0 0 8px">Designs anyone shared with File ▾ → Share link. When the space runs out the oldest go first; revisions are never deleted to make room.</p>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Link</th><th class="num wide-only">Size</th><th class="wide-only">Shared</th><th></th></tr></thead>
+          <thead><tr><th>Link</th><th class="num wide-only">Size</th><th class="wide-only">Shared</th><th><span class="vh">Actions</span></th></tr></thead>
           <tbody id="links"></tbody>
         </table>
       </div>
@@ -175,12 +200,16 @@
   </main>
   <div class="ask" id="ask" hidden>
     <div class="ask-box" role="dialog" aria-modal="true" aria-labelledby="ask-title">
-      <h4 id="ask-title"></h4>
+      <h2 id="ask-title"></h2>
       <p id="ask-text"></p>
       <div id="ask-fields"></div>
-      <div class="ask-actions"><button class="btn" id="ask-cancel">Cancel</button><button class="btn active" id="ask-ok">OK</button></div>
+      <p id="ask-err" role="alert" hidden></p>
+      <div class="ask-actions"><button class="btn active" id="ask-signin" hidden>Sign in ↗</button><button class="btn" id="ask-cancel">Cancel</button><button class="btn active" id="ask-ok">OK</button></div>
     </div>
   </div>
+  <!-- the Russian dictionaries load only when the interface is Russian (i18n.js loads them when switched) -->
+  <script>try { if (localStorage.getItem("tubecad_lang") === "ru") document.write('<script src="i18n-ru.js?v=dev"><\/script><script src="i18n-hints-ru.js?v=dev"><\/script>'); } catch (e) { /* no storage: English */ }</script>
+  <script src="i18n.js?v=dev"></script>
   <script src="cad-vault.js?v=dev"></script>
   <script src="cad-vaults-ui.js?v=dev"></script>
   <script src="cad-revisions.js?v=dev"></script>

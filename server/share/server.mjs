@@ -50,7 +50,7 @@ async function scan() {
   for (const d of await readdir(DATA, { withFileTypes: true }).catch(() => [])) {
     if (!d.isDirectory()) continue;
     for (const f of await readdir(join(DATA, d.name)).catch(() => [])) {
-      if (!ID.test(f)) continue;                 // a .tmp left by a crash mid-write
+      if (!ID.test(f)) { if (/^[A-Za-z0-9_-]{10}\.tmp/.test(f)) await unlink(join(DATA, d.name, f)).catch(() => {}); continue; }   // half a file, left by a crash mid-write
       const st = await stat(join(DATA, d.name, f)).catch(() => null);
       if (st) found.push([f, st.size, st.mtimeMs]);
     }
@@ -65,6 +65,9 @@ export async function start({ port = PORT, log = console.log, access = accessChe
   let total = 0;
   for (const [n] of index.values()) total += n;
   let revs = { used: () => 0 };
+  // one write at a time, links and revisions alike: what is counted stays what is on the disk
+  let queue = Promise.resolve();
+  const serial = fn => { const p = queue.then(fn); queue = p.catch(() => {}); return p; };
   // make room for `need` more bytes by deleting the oldest designs; `forRevision`: the room is for a
   // revision, which counts only against the whole store
   async function evict(need, forRevision) {
@@ -78,7 +81,7 @@ export async function start({ port = PORT, log = console.log, access = accessChe
   const budget = {
     maxTotal: MAX_TOTAL, maxShares: MAX_SHARES, maxRevisions: MAX_REVISIONS,
     total: () => total + revs.used(), shares: () => total, shareCount: () => index.size,
-    makeRoom: need => evict(need, true),
+    makeRoom: need => evict(need, true), serial,
     listShares: () => [...index].map(([id, [size, t]]) => ({ id, size, time: new Date(t).toISOString() })).reverse(),
     async deleteShare(id) {
       if (!ID.test(id) || !index.has(id)) return false;
@@ -94,7 +97,8 @@ export async function start({ port = PORT, log = console.log, access = accessChe
     res.end(typeof body === "string" ? body : JSON.stringify(body));
   };
   const server = createServer(async (req, res) => {
-    const url = new URL(req.url, "http://x");
+    let url;
+    try { url = new URL("http://x" + req.url); } catch { return send(res, 400, { error: "not an address" }); }
     try {
       if (req.method === "POST" && url.pathname === "/api/share") {
         const origin = req.headers.origin;
@@ -108,23 +112,25 @@ export async function start({ port = PORT, log = console.log, access = accessChe
         const bad = check(text);
         if (bad) return send(res, 400, { error: bad });
         const id = idOf(text), file = pathOf(id);
-        const had = index.has(id);
-        if (had) {
-          // shared again: it becomes the newest, so it is kept longest
-          const now = new Date();
-          await utimes(file, now, now).catch(() => {});
-          index.delete(id); index.set(id, [text.length, now.getTime()]);
-        } else {
-          if (text.length > MAX_SHARES) return send(res, 507, { error: "the store is too small" });
+        const [code, body] = await serial(async () => {
+          if (index.has(id)) {
+            // shared again: it becomes the newest, so it is kept longest
+            const now = new Date();
+            await utimes(file, now, now).catch(() => {});
+            index.delete(id); index.set(id, [text.length, now.getTime()]);
+            return [200, { id }];
+          }
+          if (text.length > MAX_SHARES) return [507, { error: "the store is too small" }];
           await evict(text.length);
-          if (total + revs.used() + text.length > MAX_TOTAL) return send(res, 507, { error: "the store is full" });
+          if (total + revs.used() + text.length > MAX_TOTAL) return [507, { error: "the store is full" }];
           await mkdir(join(DATA, id.slice(0, 2)), { recursive: true });
           const tmp = file + ".tmp" + process.pid + Math.random().toString(36).slice(2);
-          await writeFile(tmp, text); await rename(tmp, file);
+          try { await writeFile(tmp, text); await rename(tmp, file); } catch (e) { await unlink(tmp).catch(() => {}); throw e; }
           index.set(id, [text.length, Date.now()]); total += text.length;
           log(`stored ${id} (${text.length} chars)`);
-        }
-        return send(res, had ? 200 : 201, { id });
+          return [201, { id }];
+        });
+        return send(res, code, body);
       }
       if (await revs.handle(req, res, url, send)) return;
       if (url.pathname === "/api/share/health") return send(res, 200, { ok: true, bytes: total, designs: index.size, max: MAX_TOTAL });
@@ -137,7 +143,10 @@ export async function start({ port = PORT, log = console.log, access = accessChe
         return send(res, 200, req.method === "HEAD" ? "" : text, { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=31536000, immutable", "access-control-allow-origin": "*" });
       }
       return send(res, 404, { error: "not found" });
-    } catch (err) { log("error: " + err.message); if (!res.headersSent) send(res, 500, { error: "server error" }); }
+    } catch (err) {
+      log("error: " + err.message);
+      if (!res.headersSent) { if (err.code === "ENOSPC") send(res, 507, { error: "the server's disk is full" }); else send(res, 500, { error: "server error" }); }
+    }
   });
   await new Promise(r => server.listen(port, r));
   log(`share store on :${server.address().port}, data in ${DATA} (${total} bytes), revisions in ${REVS} (${revs.used()} bytes)` + (access.configured ? "" : "; no ACCESS_TEAM: /api/rev/ refuses everyone"));

@@ -6,6 +6,39 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.444.0] - 2026-12-27
+
+The store of projects, revisions and short links, tested for attacks, mishaps and ease of use.
+
+### Fixed
+- Store: one malformed address could stop the whole server, without signing in. It answers "bad request" now.
+- Store: deleting several revisions for good at the same moment could delete a wrong one, and release files
+  uploaded at the same moment could go missing. Writes now wait for each other.
+- Store: importing a project did not count its pictures and release files, so it could go past the space limit;
+  the same design shared several times at once was counted several times.
+- Store: while Cloudflare's keys could not be read, everyone was asked to sign in again and again. The keys read
+  before now serve for up to a day, and without any the store says it is the server's trouble.
+- Store: a token that names no person (a service's) was accepted when no list of e-mails was set.
+- Store: half-written files left by a crash are cleared at the start; a damaged project or revision is named in the
+  log, and a damaged revision no longer stops the download of the others.
+- Revisions: a revision saved meanwhile from another computer went unnoticed, and yours did not say which one it was
+  made from. It is told of now, and the history shows the branch.
+- Revisions: a damaged newest revision no longer prevents saving the next one, and a link to a revision that does not
+  exist says so in the dialog.
+- Revisions on a phone: the dialog scrolls, so its lower half can be reached.
+- Project manager: Enter on *Cancel* did the deletion; now it cancels. An empty name or a lost connection closed the
+  dialog and lost what was typed; a status that was not saved stayed shown; *Refresh* without a connection emptied the page.
+- The downloaded file of a project with a Russian name keeps its name.
+
+### Added
+- Project manager in Russian, with an RU / EN button; the Revisions dialog's remaining English texts, and the summary of
+  what changed, in Russian.
+- Project manager: *Undo* after a delete, *Try again* after a lost connection, *Sign in* inside a dialog, projects that
+  open from the keyboard, and a layout for phones and narrow windows.
+
+### Changed
+- The status *Design* of a project is called *In design*.
+
 ## [3.443.0] - 2026-12-24
 
 The explanations under a selected part, in Russian.

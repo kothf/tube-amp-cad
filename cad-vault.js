@@ -660,7 +660,7 @@
         await saveMeta(p);
         return r;
       }),
-      revision: guard(async (id, n) => { const p = await find(id); rev(p, n); return readJSON(p.dir, `r${n}.json`); }),
+      revision: guard(async (id, n) => { const p = await find(id); rev(p, n); const d = await readJSON(p.dir, `r${n}.json`).catch(() => null); if (!d) throw new Error(`r${n} cannot be read: its file is damaged or missing. A backup may still have it`); return d; }),
       thumbUrl: (id, n) => urls.get(`${id}/${n}/thumb`) || "",
       bthumbUrl: (id, n) => urls.get(`${id}/${n}/bthumb`) || "",
       fileUrl: (id, n, name) => urls.get(`${id}/${n}/file/${name}`) || "",
@@ -725,10 +725,11 @@
       }),
       // the project with every revision's design, pictures and files, as the site's Download all
       exportBundle: guard(async id => {
-        const p = await find(id), revs = [];
+        const p = await find(id), revs = [], missing = [];       // missing: revisions whose file cannot be read; the others still come out
         const data = async (dir, name, type) => { const f = await fileOf(dir, name).catch(() => null); return f ? `data:${type};base64,` + b64Of(new Uint8Array(await f.arrayBuffer())) : null; };
         for (const r of live(p.meta)) {
-          const x = Object.assign({}, r, { design: await readJSON(p.dir, `r${r.n}.json`) });
+          const design = await readJSON(p.dir, `r${r.n}.json`).catch(() => null); if (!design) { missing.push(r.n); continue; }
+          const x = Object.assign({}, r, { design });
           if (r.thumb) { const u = await data(p.dir, pic(r.n, "thumb", r.thumb), r.thumb); if (u) x.thumbData = u; }
           if (r.bthumb) { const u = await data(p.dir, pic(r.n, "bthumb", r.bthumb), r.bthumb); if (u) x.bthumbData = u; }
           if (r.files) {
@@ -738,7 +739,7 @@
           }
           revs.push(x);
         }
-        return { app: "TubeAmpCAD-project", project: Object.assign({}, p.meta, { revs }) };
+        return { app: "TubeAmpCAD-project", project: Object.assign({}, p.meta, { revs }, missing.length ? { missing } : {}) };
       }),
       addFile: change(async (id, n, f) => { const p = await find(id), r = p.meta.revs[rev(p, n)]; await putFile(p, r, f); await saveMeta(p); return r.files; }),
       deleteFile: change(async (id, n, name) => {
