@@ -30,15 +30,20 @@ const st = () => cad.evaluate(id => {
     run: run ? { exact: run.exact, stale: run.stale, error: run.error, serial: run.serial.map(q => q.s).join(""), warnings: run.warnings } : null, edges: d ? [...d.t].filter((t, i) => i > 0 && d.v[i] < 2).map(t => +t.toFixed(5)) : null,
     build: vis($("cd-build")), bp: document.querySelectorAll("#cd-gutter span.bp").length, serialShown: $("cd-serial").textContent };
 }, ids.U);
+// every line the status bar shows, kept: the Live simulation started by the same change writes its own
+// ("Simulating: 0 %") over a line at once, so a look at the bar can miss the one waited for
+await cad.evaluate(() => { const el = document.getElementById("status-sim"); window.__said = [el.textContent]; new MutationObserver(() => window.__said.push(el.textContent)).observe(el, { childList: true, characterData: true, subtree: true }); });
+const forget = () => cad.evaluate(() => { window.__said = []; });
+const saidLine = async re => (await cad.waitForFunction(r => window.__said.find(t => new RegExp(r).test(t)) || false, re.source, { timeout: 240000 })).jsonValue();
 const ran = () => cad.waitForFunction(() => { const T = TubeCAD.state.tran; return !T.job && (T.result || T.error) && !/building/.test(document.getElementById("status-sim").textContent); }, null, { timeout: 240000 });
 
 let s = await st();
 check("the Code tab of a UNO offers what the simulation runs: the sketch (the default) or the built program", s.shown && s.value === "" && s.label === "Simulation runs" && s.options.join("|") === "The sketch (interpreter)|The built program (exact AVR)", s);
 
 // ---- the choice builds the sketch and keeps the program in the part ----
-await cad.click("#btn-cd-tools").then(() => cad.selectOption("#cd-exact", "1"));
-await cad.waitForFunction(() => /runs its built program|does not build|could not run/.test(document.getElementById("status-sim").textContent), null, { timeout: 240000 });
-s = await st();
+await forget(); await cad.click("#btn-cd-tools").then(() => cad.selectOption("#cd-exact", "1"));
+const chosen = await saidLine(/runs its built program|does not build|could not run/);
+s = await st(); s.main = chosen;
 check("choosing the built program builds the sketch with the compiler, and says so with the program's size", /^A1 runs its built program \(exact AVR\): [\d,]+ bytes, built just now$/.test(s.main), s.main);
 check("the program is kept in the part, for the sketch as it is now", s.exact && s.hex > 2000 && s.fresh, { exact: s.exact, hex: s.hex, fresh: s.fresh });
 check("the tab's status says what runs", /^Runs the built program \(exact AVR\)/.test(s.status) && !s.problems.length, { status: s.status, problems: s.problems });
@@ -68,8 +73,8 @@ check("Run sketch builds it again first: the edges are 50 ms apart now", s.fresh
 // ---- a sketch that does not build ----
 await cad.evaluate(() => { const ta = document.getElementById("cd-text"); ta.focus(); ta.value = ta.value.replace("pinMode(13, OUTPUT);", "pinMode(13, OUTPUT)\n  nothing();"); ta.dispatchEvent(new Event("input", { bubbles: true })); });
 await cad.waitForTimeout(1200);
-await cad.click("#btn-cd-run");
-const refused = await (await cad.waitForFunction(() => { const t = document.getElementById("status-sim").textContent; return /does not build/.test(t) ? t : false; }, null, { timeout: 240000 })).jsonValue();
+await forget(); await cad.click("#btn-cd-run");
+const refused = await saidLine(/A1: the sketch does not build/);
 s = await st(); s.main = refused;
 check("a sketch the compiler refuses does not run: the status says so and the Build pane opens with the compiler's errors", /^A1: the sketch does not build, so its board has no program to run: see the Build pane$/.test(s.main) && s.build, { main: s.main, build: s.build });
 check("the tab lists the compiler's errors with their lines", s.problems.some(p => /^Error\s*line \d+/.test(p)) && /error.*: the sketch does not build$/.test(s.status), { problems: s.problems, status: s.status });
