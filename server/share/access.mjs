@@ -5,8 +5,11 @@
    (when set) for this application (ACCESS_AUD) and one of these e-mails (ACCESS_EMAILS). A token
    that names no e-mail (a service's, not a person's) is refused. When Cloudflare's keys cannot be
    read, the ones read before serve for a day; with none the error says `unavailable`.
-   Without ACCESS_TEAM (or ACCESS_CERTS) nobody gets in. No packages: Node's own crypto. */
+   With ACCESS_KEYS_FILE the keys come from that file, which the host keeps fresh, so the server needs
+   no way out to the internet. Without ACCESS_TEAM (or ACCESS_CERTS) nobody gets in. No packages:
+   Node's own crypto. */
 import { createPublicKey, createVerify } from "node:crypto";
+import { readFile } from "node:fs/promises";
 
 const list = s => String(s || "").split(",").map(x => x.trim()).filter(Boolean);
 
@@ -14,23 +17,28 @@ export function accessCheck(env = process.env, { fetchImpl = fetch, now = () => 
   const team = String(env.ACCESS_TEAM || "").replace(/^https?:\/\//, "").replace(/\.cloudflareaccess\.com.*$/, "");
   const iss = env.ACCESS_ISS || (team ? `https://${team}.cloudflareaccess.com` : "");
   const certs = env.ACCESS_CERTS || (iss ? iss + "/cdn-cgi/access/certs" : "");
+  const keysFile = env.ACCESS_KEYS_FILE || "";
   const auds = list(env.ACCESS_AUD), emails = list(env.ACCESS_EMAILS).map(e => e.toLowerCase());
   let keys = new Map(), fetched = 0, good = 0;
+  async function read() {
+    if (keysFile) return JSON.parse(await readFile(keysFile, "utf8"));
+    const r = await fetchImpl(certs, { signal: AbortSignal.timeout(8000) });
+    if (!r.ok) throw new Error(`they answered ${r.status}`);
+    return r.json();
+  }
   async function load(force) {
     if (!force && keys.size && now() - fetched < 3600e3) return;
     if (force && now() - fetched < 10e3) return;            // an unknown kid: ask again, but not on every request
     fetched = now();
     try {
-      const r = await fetchImpl(certs, { signal: AbortSignal.timeout(8000) });
-      if (!r.ok) throw new Error(`they answered ${r.status}`);
       const next = new Map();
-      for (const k of (await r.json()).keys || []) if (k.kid && k.kty === "RSA") next.set(k.kid, createPublicKey({ key: k, format: "jwk" }));
+      for (const k of (await read()).keys || []) if (k.kid && k.kty === "RSA") next.set(k.kid, createPublicKey({ key: k, format: "jwk" }));
       if (!next.size) throw new Error("there are none");
       keys = next; good = now();
     } catch (e) {
       if (keys.size && now() - good < 86400e3) { fetched = now() - 3600e3 + 60e3; return; }     // the old ones serve; ask again in a minute
       fetched = 0;
-      throw Object.assign(new Error("the login's keys cannot be read from Cloudflare: " + e.message), { unavailable: true });
+      throw Object.assign(new Error(`the login's keys cannot be read from ${keysFile ? "their file" : "Cloudflare"}: ` + e.message), { unavailable: true });
     }
   }
   const part = s => JSON.parse(Buffer.from(s, "base64url").toString("utf8"));

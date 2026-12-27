@@ -8,6 +8,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Security
 - The store's container runs without any system rights and cannot gain them (`cap_drop`, `no-new-privileges`, a limit on processes). Takes effect with `server/share/update.sh`.
+- The store cannot reach the internet, the home network or the NUC any more: its Docker network is closed, and Cloudflare's public sign-in keys come from a file the NUC keeps fresh (`ACCESS_KEYS_FILE`). `server/share/update.sh` makes the switch and tests it.
 
 ## [3.444.0] - 2026-12-27
 

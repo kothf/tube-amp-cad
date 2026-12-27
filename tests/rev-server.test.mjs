@@ -6,7 +6,7 @@ import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { createSign, generateKeyPairSync } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runInThisContext } from "node:vm";
@@ -56,6 +56,22 @@ test("nobody gets in without the owner's valid Access token", async () => {
   assert.match(await (await api("/login")).text(), /postMessage/);
   assert.equal((await api("/projects", { method: "POST", body: { name: "x" }, origin: "https://evil.example" })).status, 403, "changes only from the site's pages");
   assert.equal((await api("/projects", { method: "POST", body: { name: "x" }, origin: null })).status, 403);
+});
+
+test("the keys can come from a file the host keeps fresh, with no request to the internet", async () => {
+  const { accessCheck } = await import("../server/share/access.mjs");
+  const file = join(dir, "certs.json"), key = (k, kid) => Object.assign(k.export({ format: "jwk" }), { kid, alg: "RS256" });
+  let t = Date.now();
+  const check = accessCheck({ ACCESS_TEAM: "team", ACCESS_AUD: AUD, ACCESS_KEYS_FILE: file }, { now: () => t, fetchImpl: () => assert.fail("asked the internet") });
+  const who = o => check.who({ headers: { "cf-access-jwt-assertion": token(o) } });
+  await assert.rejects(who(), e => e.unavailable === true, "no file yet: unavailable, not refused");
+  writeFileSync(file, JSON.stringify({ keys: [key(publicKey, "k1")] }));
+  assert.equal((await who()).email, "owner@example.com");
+  await assert.rejects(who({ key: other.privateKey }), /bad signature/);
+  writeFileSync(file, JSON.stringify({ keys: [key(other.publicKey, "k2")] }));
+  t += 11e3;
+  assert.equal((await who({ key: other.privateKey, kid: "k2" })).email, "owner@example.com", "a new key is read as soon as it is used");
+  await assert.rejects(who(), /unknown key/, "and the old one is gone");
 });
 
 let pid;

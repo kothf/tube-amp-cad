@@ -11,7 +11,7 @@ long self-contained link instead.
   all (`MAX_TEXT`, `MAX_TOTAL`); past that the designs shared longest ago are deleted to make room
   (sharing one again makes it the newest); POSTs only from `ORIGINS`.
 - `docker-compose.yml`: runs it on the Docker network `share`, no published port, read-only, with no system
-  rights (`cap_drop`, `no-new-privileges`). The network is not `internal`: the server reads Cloudflare's sign-in keys.
+  rights (`cap_drop`, `no-new-privileges`) and no way out of its network (see "How it is closed off").
 - `nginx.conf`: the `/s/<id>` redirect, the `/api/share` proxy and a rate limit, to add to the
   site's nginx.
 
@@ -20,7 +20,7 @@ before recreating the site, and don't `docker compose down` it while the site is
 
 ```sh
 mkdir -p ~/tubecad-share && cp server.mjs Dockerfile docker-compose.yml ~/tubecad-share/
-cd ~/tubecad-share && mkdir -p data && sudo chown 1000:1000 data && docker compose up -d --build
+cd ~/tubecad-share && mkdir -p data && sudo chown 1000:1000 data && docker compose up -d --build   # needs the keys folder, see below
 docker network connect share aerocat_static_web     # or add the network in ~/aerocat/docker-compose.yml
 # add nginx.conf's lines to ~/aerocat/nginx.conf, then: docker exec aerocat_static_web nginx -s reload
 curl -s https://aerocat.tech/api/share/health
@@ -55,6 +55,21 @@ named in the log and left where it is: a damaged revision answers "r2 cannot be 
 gives the others, with its number in `missing`; a project whose `project.json` is damaged is left out
 of the list.
 
+## How it is closed off
+
+The network `share` is an internal Docker network without an address of the NUC in it, holding the store and the
+site's nginx only: from inside the store there is no internet, no home network (router, desktop), no NUC and no other
+container but nginx. nginx still answers it, as it answers any visitor.
+
+The store therefore cannot fetch Cloudflare's public sign-in keys itself. It reads them (`ACCESS_KEYS_FILE`) from
+`~/aerocat/vault-keys/certs.json`, mounted to read only, which the site's `deploy.sh --vault-net` (from cron) fetches
+hourly for the MöbiusCAD cloud vault: the same Cloudflare team. If that vault is ever switched off, something else has to
+keep the file fresh, or signing in stops within weeks, when Cloudflare changes its keys; `ACCESS_KEYS_DIR` in `.env` names
+another folder. Short links do not need the keys.
+
+`update.sh` moves an older, open network over to this one (the store is away for a few seconds), and at the end tries
+from inside the container to get out; it fails when it can.
+
 ## Backups
 
 The NUC copies the store to the desktop: `~/scripts/tubecad-backup.sh` (from the NUC user's
@@ -75,7 +90,7 @@ curl -fsSL https://raw.githubusercontent.com/kothf/tube-amp-cad/main/server/shar
 
 It fetches the files from `main` into `~/tubecad-share`, makes `revisions/` (owned by uid 1000),
 adds the `/api/rev/` block to `~/aerocat/nginx.conf` once (with a backup), rebuilds the container,
-reloads nginx and checks both ends.
+reloads nginx and checks both ends, and that the store cannot get out of its network.
 
 Test: `node --test tests/share-server.test.mjs tests/rev-server.test.mjs tests/store-abuse.test.mjs`
 (the last one is the store under attack and on bad days: forged tokens, odd addresses, ten writers at

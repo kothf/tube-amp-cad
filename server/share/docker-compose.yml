@@ -1,5 +1,6 @@
 # The store next to the site's nginx: on a Docker network of their own, no published ports.
-# (Not an `internal` one: the server reads Cloudflare's sign-in keys from the internet.)
+# The network is closed: no internet, no home network, not the NUC itself. Cloudflare's public sign-in keys
+# come from a folder the NUC keeps fresh (README.md, "How it is closed off"). update.sh makes the switch.
 # Shared designs live in ./data, the owner's projects and revisions in ./revisions (back both up).
 # /api/rev/ is private: Cloudflare Access lets only the owner through, and the server checks the
 # Access token itself (ACCESS_TEAM; optionally ACCESS_AUD, the application's tag, and ACCESS_EMAILS,
@@ -15,11 +16,13 @@ services:
       MAX_SHARES: "104857600"     # the links alone
       MAX_REVISIONS: "104857600"  # the revisions alone (never deleted to make room: past it new ones are refused)
       ACCESS_TEAM: cool-tree-f3df
+      ACCESS_KEYS_FILE: /keys/certs.json
       ACCESS_AUD: ${ACCESS_AUD:-}
       ACCESS_EMAILS: ${ACCESS_EMAILS:-}
     volumes:
       - ./data:/data
       - ./revisions:/revs
+      - ${ACCESS_KEYS_DIR:-../aerocat/vault-keys}:/keys:ro
     networks: [share]
     mem_limit: 256m
     cpus: 0.5
@@ -31,3 +34,8 @@ services:
 networks:
   share:
     name: share
+    internal: true                # no way out
+    driver_opts:                  # and the NUC has no address of its own in it
+      com.docker.network.bridge.inhibit_ipv4: "true"
+    ipam:
+      config: [{ subnet: 10.213.78.0/28 }]
