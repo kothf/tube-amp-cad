@@ -322,7 +322,9 @@ Chromium; every change also runs a smoke test of the main paths in WebKit
     vaults as you like, one for each project for example, and switch between
     them in *Kept in*; nothing leaves the computer. The project manager
     (`projects.html`) lists any store and copies a project with all its
-    revisions to any other vault or the site (Copy to…).
+    revisions to any other vault or the site (Copy to…); it is in English
+    and Russian, works from the keyboard and on a phone, keeps what you typed
+    when the connection or the login goes, and Delete has an Undo.
   - File → Share link… packs the whole design (circuit, imported tubes,
     board) into a link; whoever opens it gets the same circuit. On
     aerocat.tech the link is short (`/s/<id>`, kept by the link store in

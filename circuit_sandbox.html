@@ -858,6 +858,7 @@
     .spimp-grid { display: grid; grid-template-columns: minmax(0, 1fr) 470px; gap: 12px; }
     .spimp textarea { height: 300px !important; }
     #share-text { height: 7.5em; word-break: break-all; resize: vertical; }
+    #rev-modal .modal-box { max-height: 94vh; overflow-y: auto; }
     .rev-head { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
     .rev-head .insp-title { margin: 0; }
     .rev-who { flex: 1; color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -2012,7 +2013,7 @@
         <div class="rev-body">
           <div class="rev-col">
             <div class="rev-filter"><span>Revisions, newest first</span><button class="btn toggle" id="rev-stars" title="Show only the revisions starred as milestones">★ Milestones</button></div>
-            <div class="rev-items" id="rev-list" role="listbox" aria-label="Revisions"></div>
+            <div class="rev-items" id="rev-list" role="group" aria-label="Revisions"></div>
           </div>
           <div class="rev-preview" id="rev-preview" aria-live="polite"></div>
         </div>

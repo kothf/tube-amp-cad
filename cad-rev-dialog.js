@@ -49,7 +49,8 @@
       cur = load(curKey()) || ""; projects = []; revs = []; pick = null; pair = null; seq++;
     }
     const info = (text, kind) => { const el = $("rev-info"); el.textContent = text || ""; el.className = "insp-help" + (kind ? " " + kind : ""); };
-    const when = t => { const d = new Date(t); return isNaN(d) ? "" : d.toLocaleString(undefined, { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }); };
+    const lang = () => (root.I18n && root.I18n.lang === "ru" ? "ru" : undefined);     // dates as the interface's language writes them
+    const when = t => { const d = new Date(t); return isNaN(d) ? "" : d.toLocaleString(lang(), { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }); };
     // "just now", "5 min ago", "3 h ago", "yesterday", else the date
     function ago(t) {
       const s = (Date.now() - new Date(t)) / 1000;
@@ -58,7 +59,7 @@
       if (s < 3600) return Math.round(s / 60) + " min ago";
       if (s < 86400) return Math.round(s / 3600) + " h ago";
       if (s < 172800) return "yesterday";
-      return new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric", year: new Date(t).getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
+      return new Date(t).toLocaleDateString(lang(), { month: "short", day: "numeric", year: new Date(t).getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
     }
     // the design as a revision keeps it: without the note of the revision it came from
     const sheet = () => { const d = JSON.parse(circuitJSON()); delete d.revLink; return d; };
@@ -233,9 +234,9 @@
       if (!cur) { body.innerHTML = `<div class="rev-empty">${readOnly ? "No projects in this folder." : "Make a project, then Save revision keeps this design as its first revision."}</div>`; return; }
       if (!revs.length) { body.innerHTML = `<div class="rev-empty">No revisions yet: Save revision keeps this design as r1.</div>`; return; }
       if (!shown.length) { body.innerHTML = `<div class="rev-empty">No milestones yet: pick a revision and press ☆ Milestone.</div>`; return; }
-      body.innerHTML = `<svg class="rev-tree" aria-hidden="true"></svg>` + shown.map(r => `<button class="rev-item${r.n === pick ? " on" : ""}${r.hash === nowHash ? " cur" : ""}" data-n="${r.n}" title="${esc(when(r.time))} · double-click opens it">
+      body.innerHTML = `<svg class="rev-tree" aria-hidden="true"></svg>` + shown.map(r => `<button class="rev-item${r.n === pick ? " on" : ""}${r.hash === nowHash ? " cur" : ""}" aria-pressed="${r.n === pick}" data-n="${r.n}" title="${esc(when(r.time))} · double-click opens it">
         <span class="rg"></span><span class="rn">r${r.n}</span>
-        <span class="rt">${r.milestone ? `<span class="star">★ ${esc(r.milestone)}</span> ` : ""}${esc(r.message) || '<span class="muted">No message</span>'}<small>${esc(r.summary)}</small></span>
+        <span class="rt">${r.milestone ? `<span class="star" data-i18n-skip>★ ${esc(r.milestone)}</span> ` : ""}${r.message ? `<span data-i18n-skip>${esc(r.message)}</span>` : '<span class="muted">No message</span>'}<small>${esc(r.summary)}</small></span>
         <span class="ra">${esc(ago(r.time))}${r.hash === nowHash ? '<b title="The sheet is this revision">● sheet</b>' : ""}</span></button>`).join("");
       tree(body, shown);
     }
@@ -282,8 +283,8 @@
       const tabs = pics(r).length > 1 ? `<div class="rev-tabs">${pics(r).map(([k, t]) => `<button class="btn toggle${k === (pics(r).find(x => x[0] === picKind) || pics(r)[0])[0] ? " active" : ""}" data-pic="${k}">${t}</button>`).join("")}</div>` : "";
       const others = revs.filter(x => x.n !== r.n);
       el.innerHTML = `${tabs}${picture(r)}
-        <div class="rev-meta"><b>r${r.n}</b>${r.milestone ? ` <span class="star">★ ${esc(r.milestone)}</span>` : ""} · ${esc(when(r.time))}${r.parent ? ` · from r${r.parent}` : ""}</div>
-        <div class="rev-msg">${esc(r.message) || '<span class="muted">No message</span>'}</div>
+        <div class="rev-meta"><b>r${r.n}</b>${r.milestone ? ` <span class="star" data-i18n-skip>★ ${esc(r.milestone)}</span>` : ""} · ${esc(when(r.time))}${r.parent ? ` · from r${r.parent}` : ""}</div>
+        <div class="rev-msg">${r.message ? `<span data-i18n-skip>${esc(r.message)}</span>` : '<span class="muted">No message</span>'}</div>
         ${r.summary ? `<div class="rev-sum">${esc(r.summary)}</div>` : ""}
         ${r.files ? `<div class="rev-files"><span class="muted">Release package:</span> ${r.files.map(f => `<a href="${esc(api.fileUrl(cur, r.n, f.name))}" download="${esc(f.name)}" title="${Math.max(1, Math.round(f.size / 1024))} kB">${esc(f.name)}</a>`).join(" · ")}</div>` : ""}
         ${perf(r)}
@@ -371,15 +372,21 @@
       if (!cur) return;
       const btn = $("rev-save"); btn.disabled = true;
       try {
-        const d = sheet(), base = baseRev(), latest = revs[0];
-        const summary = base ? (base !== latest ? `from r${base.n}: ` : "") + R.diff(await design(cur, base.n), d, DOPT).text : "first revision";
+        const d = sheet(), from = baseRev(), known = revs[0];
+        // another computer may have saved to this project since the list was read: the new revision then
+        // branches off the one this sheet came from, and the user is told of the one it did not know
+        const fresh = (await api.project(cur)).revs.slice().reverse(), latest = fresh[0], news = known && latest && latest.n > known.n ? latest : null;
+        const base = from && fresh.find(x => x.n === from.n) || latest;
+        // a damaged revision before it is no reason not to save this one
+        const what = old => (old ? R.diff(old, d, DOPT).text : `r${base.n} cannot be read, no comparison`);
+        const summary = base ? (base !== latest ? `from r${base.n}: ` : "") + what(await design(cur, base.n).catch(() => null)) : "first revision";
         // the pictures show the title block as the new revision will have it
         const was = root.CadRevLabel; label(`r${(latest ? latest.n : 0) + 1}`);
         const thumb = thumbnail ? thumbnail() : undefined; label(was || "");
         const metrics = cad.perfMetrics ? cad.perfMetrics() : null;
         const r = await api.saveRevision(cur, { message: $("rev-message").value.trim(), summary, parent: base && base !== latest ? base.n : undefined, thumb, bthumb: R.boardPicture(d.board) || undefined, metrics: metrics || undefined, design: d });
         if (r.same) info(`The sheet is the same as r${r.n}: nothing new saved.`);
-        else { designs.set(dkey(cur, r.n), d); $("rev-message").value = ""; info(`Saved r${r.n} of ${projectName()}.`, "ok"); setStatus("ok", `Saved revision r${r.n} of ${projectName()}`); }
+        else { designs.set(dkey(cur, r.n), d); $("rev-message").value = ""; info(news && base !== latest ? `Saved r${r.n} of ${projectName()}, made from r${base.n}. Meanwhile r${news.n} was saved from another window or computer: compare the two to bring its changes over.` : `Saved r${r.n} of ${projectName()}.`, "ok"); setStatus("ok", `Saved revision r${r.n} of ${projectName()}`); }
         attach(cur, projectName(), r.n, r.hash);
         pick = r.n;
         await loadProjects();
@@ -394,7 +401,7 @@
         if (!openDesign(structuredClone(d), `revision r${n} of ${name}`, fromLink)) return;
         attach(project, name, n, r ? r.hash : await hashOf(d));
         $("rev-modal").hidden = true;
-      } catch (err) { if (fromLink) open(); failed(err); }
+      } catch (err) { if (fromLink) await open(); failed(err); if (fromLink && !err.signin && !err.folder) setStatus("error", "Could not open the revision: " + err.message); }
     }
 
     // ---- Compare on the sheet ----
@@ -466,11 +473,11 @@
       const r = revs.find(x => x.n === n), latest = revs[0]; if (!r || !latest) return;
       info(`Restoring r${n}…`);
       try {
-        const d = await design(cur, n), now = await design(cur, latest.n);
+        const d = await design(cur, n), now = await design(cur, latest.n).catch(() => null);
         let thumb;
         if (r.thumb) thumb = await fetch(api.thumbUrl(cur, n), { credentials: "same-origin" }).then(x => (x.ok ? x.blob() : null)).then(b => b && new Promise(res => { const f = new FileReader(); f.onload = () => res(f.result); f.readAsDataURL(b); })).catch(() => undefined);
         const msg = $("rev-message").value.trim();
-        const saved = await api.saveRevision(cur, { message: msg || `Restored r${n}${r.message ? ": " + r.message : ""}`, summary: `restored r${n}: ` + R.diff(now, d, DOPT).text, parent: n, thumb: thumb || undefined, bthumb: R.boardPicture(d.board) || undefined, metrics: r.metrics, design: d, force: true });
+        const saved = await api.saveRevision(cur, { message: msg || `Restored r${n}${r.message ? ": " + r.message : ""}`, summary: `restored r${n}` + (now ? ": " + R.diff(now, d, DOPT).text : ""), parent: n, thumb: thumb || undefined, bthumb: R.boardPicture(d.board) || undefined, metrics: r.metrics, design: d, force: true });
         designs.set(dkey(cur, saved.n), d); $("rev-message").value = "";
         pick = saved.n;
         info(`r${n} is the newest revision again, as r${saved.n}. The sheet is unchanged: Open puts it there.`, "ok");

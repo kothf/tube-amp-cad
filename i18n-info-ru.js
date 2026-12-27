@@ -2254,7 +2254,7 @@
       if (t === null) { if (all) return null; out.push(s); } else { known++; out.push(t); }
     }
     const ru = out.join(" ");
-    return known * 2 >= list.length && /[а-яё]/i.test(ru) ? ru : null;
+    return known * 2 >= list.length && ru !== text && /[а-яё]/i.test(ru) ? ru : null;   // ru === text: a line with a Russian name in it, not an explanation
   }
   root.I18N_RU.info = info;
 })(window);

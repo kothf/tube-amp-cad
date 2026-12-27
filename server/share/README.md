@@ -38,7 +38,9 @@ site's owner gets in:
 2. **The store checks the Access token itself** (`access.mjs`): signed by the team's keys
    (`ACCESS_TEAM`, in `docker-compose.yml`), issued by the team, not expired. Optionally, in a
    `.env` file next to `docker-compose.yml`: `ACCESS_AUD=<the application's Audience tag>` and
-   `ACCESS_EMAILS=<your e-mail>`. Without `ACCESS_TEAM` everyone is refused.
+   `ACCESS_EMAILS=<your e-mail>`. Without `ACCESS_TEAM` everyone is refused, and so is a token that
+   names no e-mail (a service's). When Cloudflare's keys cannot be read, the ones read before serve
+   for up to a day; without any, the store answers 503, not "sign in".
 3. Changes (POST, PATCH, DELETE) only from pages on `ORIGINS`.
 
 Space: links and revisions share `MAX_TOTAL` (100 MB). A new revision makes room by deleting the
@@ -47,7 +49,10 @@ part (both 100 MB by default, so revisions may take it all). The manager shows w
 
 Deleting a project or a revision moves it to the trash (it keeps its files and its room); the
 trash is emptied after `TRASH_DAYS` (30) days, or by hand in the manager. `POST /api/rev/import`
-takes a project as `/export` writes it (the manager's Import project…).
+takes a project as `/export` writes it (the manager's Import project…). A file that cannot be read is
+named in the log and left where it is: a damaged revision answers "r2 cannot be read" and `/export`
+gives the others, with its number in `missing`; a project whose `project.json` is damaged is left out
+of the list.
 
 ## Backups
 
@@ -71,4 +76,8 @@ It fetches the files from `main` into `~/tubecad-share`, makes `revisions/` (own
 adds the `/api/rev/` block to `~/aerocat/nginx.conf` once (with a backup), rebuilds the container,
 reloads nginx and checks both ends.
 
-Test: `node --test tests/share-server.test.mjs tests/rev-server.test.mjs`.
+Test: `node --test tests/share-server.test.mjs tests/rev-server.test.mjs tests/store-abuse.test.mjs`
+(the last one is the store under attack and on bad days: forged tokens, odd addresses, ten writers at
+once, a full disk, a crash in the middle of a write, damaged files). The pages on it:
+`E2E_PARTS=16 node tests/e2e.mjs`. Never run a load or size test against the live store: past its limit
+it deletes the oldest links.
