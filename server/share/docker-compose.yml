@@ -1,5 +1,7 @@
-# The store next to the site's nginx: on a Docker network of their own, no published ports.
-# (Not an `internal` one: the server reads Cloudflare's sign-in keys from the internet.)
+# The store next to the site's nginx, on a network of its own with no way out: not to the internet, not
+# to the home network, not to the NUC (`internal`, and the NUC has no address in it). Only nginx is there
+# as well. Cloudflare's sign-in keys come from a second container, `keys`, that the store cannot reach:
+# it writes them to a volume the store can only read. No published ports.
 # Shared designs live in ./data, the owner's projects and revisions in ./revisions (back both up).
 # /api/rev/ is private: Cloudflare Access lets only the owner through, and the server checks the
 # Access token itself (ACCESS_TEAM; optionally ACCESS_AUD, the application's tag, and ACCESS_EMAILS,
@@ -7,6 +9,8 @@
 services:
   share:
     build: .
+    image: tubecad-share
+    depends_on: [keys]
     container_name: tubecad_share
     restart: unless-stopped
     environment:
@@ -15,11 +19,13 @@ services:
       MAX_SHARES: "104857600"     # the links alone
       MAX_REVISIONS: "104857600"  # the revisions alone (never deleted to make room: past it new ones are refused)
       ACCESS_TEAM: cool-tree-f3df
+      ACCESS_KEYS_FILE: /keys/certs.json
       ACCESS_AUD: ${ACCESS_AUD:-}
       ACCESS_EMAILS: ${ACCESS_EMAILS:-}
     volumes:
       - ./data:/data
       - ./revisions:/revs
+      - keys:/keys:ro
     networks: [share]
     mem_limit: 256m
     cpus: 0.5
@@ -28,6 +34,34 @@ services:
     cap_drop: [ALL]               # no system rights at all, and no way to gain any
     security_opt: ["no-new-privileges:true"]
     pids_limit: 64
+  keys:
+    image: tubecad-share
+    build: .
+    container_name: tubecad_keys
+    restart: unless-stopped
+    command: [node, keys.mjs]
+    environment:
+      ACCESS_TEAM: cool-tree-f3df
+      ACCESS_KEYS_FILE: /keys/certs.json
+    volumes:
+      - keys:/keys
+    networks: [out]
+    mem_limit: 128m
+    cpus: 0.25
+    read_only: true
+    tmpfs: [/tmp, /data, /revs]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 32
 networks:
   share:
     name: share
+    internal: true
+    driver_opts:
+      com.docker.network.bridge.inhibit_ipv4: "true"
+    ipam:
+      config:
+        - subnet: 10.213.78.0/28   # the site's nginx.conf knows it: a request coming from the store gets no answer
+  out:
+volumes:
+  keys:

@@ -8,11 +8,12 @@ import assert from "node:assert/strict";
 import { createServer, request } from "node:http";
 import { connect } from "node:net";
 import { createSign, generateKeyPairSync } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { deflateRawSync } from "node:zlib";
 import { accessCheck } from "../server/share/access.mjs";
+import { fetchKeys } from "../server/share/keys.mjs";
 
 const { publicKey, privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
 let certsUp = true, certsAsked = 0;
@@ -74,6 +75,22 @@ test("Cloudflare's keys not answering: the ones read before still do, and with n
     const cold = accessCheck({ ACCESS_CERTS: CERTS, ACCESS_ISS: ISS });
     await assert.rejects(cold.who({ headers: { "cf-access-jwt-assertion": token() } }), e => e.unavailable === true);
   } finally { certsUp = true; }
+});
+
+test("Cloudflare's keys from a file: read without the internet, not trusted after a day, never replaced by a bad answer", async () => {
+  const file = join(dir, "keys", "certs.json");
+  const mk = (env = {}) => accessCheck({ ACCESS_TEAM: "team", ACCESS_KEYS_FILE: file, ...env }, { fetchImpl: () => { throw new Error("the store must not go out"); } });
+  const who = c => c.who({ headers: { "cf-access-jwt-assertion": token() } });
+  await assert.rejects(who(mk()), e => e.unavailable === true, "no file yet");
+  assert.equal(await fetchKeys(CERTS, file), 1);
+  const check = mk();
+  assert.equal((await who(check)).email, "owner@example.com");
+  await assert.rejects(check.who({ headers: { "cf-access-jwt-assertion": token({}, { kid: "k9" }) } }), /unknown key/);
+  const before = readFileSync(file, "utf8"), answer = (body, status = 200) => ({ fetchImpl: async () => new Response(body, { status }) });
+  for (const a of [answer("bad gateway", 502), answer("<html>"), answer("null"), answer('{"keys":[]}'), answer('{"keys":[null]}'), answer(" ".repeat(100_001))]) await assert.rejects(fetchKeys(CERTS, file, a));
+  assert.equal(readFileSync(file, "utf8"), before);
+  const old = Date.now() / 1000 - 90_000; utimesSync(file, old, old);
+  await assert.rejects(who(mk()), e => e.unavailable === true, "a day old");
 });
 
 test("addresses that are no address are refused, and the store lives on", async () => {

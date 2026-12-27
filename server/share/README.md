@@ -10,8 +10,11 @@ long self-contained link instead.
   and only text that unpacks to a Tube Amp CAD design. Limits: 96k characters a design, 100 MB in
   all (`MAX_TEXT`, `MAX_TOTAL`); past that the designs shared longest ago are deleted to make room
   (sharing one again makes it the newest); POSTs only from `ORIGINS`.
-- `docker-compose.yml`: runs it on the Docker network `share`, no published port, read-only, with no system
-  rights (`cap_drop`, `no-new-privileges`). The network is not `internal`: the server reads Cloudflare's sign-in keys.
+- `docker-compose.yml`: runs it on the closed Docker network `share`, no published port, read-only, with no
+  system rights (`cap_drop`, `no-new-privileges`). The store reaches neither the internet nor the home
+  network nor the NUC; only the site's nginx is in the network with it, and answers it nothing.
+- `keys.mjs`: runs in a second container, `tubecad_keys`, that has a way out and that nobody can call. Every
+  half hour it fetches Cloudflare's public sign-in keys into a volume the store can only read.
 - `nginx.conf`: the `/s/<id>` redirect, the `/api/share` proxy and a rate limit, to add to the
   site's nginx.
 
@@ -19,7 +22,7 @@ Install on the NUC (the site's compose lists `share` as an external network, so 
 before recreating the site, and don't `docker compose down` it while the site is up):
 
 ```sh
-mkdir -p ~/tubecad-share && cp server.mjs Dockerfile docker-compose.yml ~/tubecad-share/
+mkdir -p ~/tubecad-share && cp *.mjs Dockerfile docker-compose.yml ~/tubecad-share/
 cd ~/tubecad-share && mkdir -p data && sudo chown 1000:1000 data && docker compose up -d --build
 docker network connect share aerocat_static_web     # or add the network in ~/aerocat/docker-compose.yml
 # add nginx.conf's lines to ~/aerocat/nginx.conf, then: docker exec aerocat_static_web nginx -s reload
@@ -41,7 +44,7 @@ site's owner gets in:
    `.env` file next to `docker-compose.yml`: `ACCESS_AUD=<the application's Audience tag>` and
    `ACCESS_EMAILS=<your e-mail>`. Without `ACCESS_TEAM` everyone is refused, and so is a token that
    names no e-mail (a service's). When Cloudflare's keys cannot be read, the ones read before serve
-   for up to a day; without any, the store answers 503, not "sign in".
+   for up to a day (the file of `keys.mjs` too); without any, the store answers 503, not "sign in".
 3. Changes (POST, PATCH, DELETE) only from pages on `ORIGINS`.
 
 Space: links and revisions share `MAX_TOTAL` (100 MB). A new revision makes room by deleting the
@@ -72,6 +75,8 @@ Import project… (its folder from an archive).
 ```sh
 curl -fsSL https://raw.githubusercontent.com/kothf/tube-amp-cad/main/server/share/update.sh | bash
 ```
+
+It ends with a check from inside the store ("closed off: yes") and says whether the sign-in keys are there.
 
 It fetches the files from `main` into `~/tubecad-share`, makes `revisions/` (owned by uid 1000),
 adds the `/api/rev/` block to `~/aerocat/nginx.conf` once (with a backup), rebuilds the container,
